@@ -9,6 +9,10 @@
         <span class="status-pill" :class="feed.status.state">
           <span class="status-dot" aria-hidden="true"></span>{{ feed.status.text }}
         </span>
+        <!-- Not a router-link: another container serves /docs/, and only on ops.sebaslive.xyz -->
+        <a v-if="owner" href="/docs/" class="docs-button">
+          <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>System docs
+        </a>
         <span v-if="owner" class="owner-pill">
           <span class="material-symbols-outlined" aria-hidden="true">lock</span>Sebastiaan · via Cloudflare Access
         </span>
@@ -295,8 +299,35 @@ function shortDate(iso) {
   border: 1px solid var(--waiting-line);
 }
 
-.owner-pill .material-symbols-outlined {
+.owner-pill .material-symbols-outlined,
+.docs-button .material-symbols-outlined {
   font-size: 0.9rem;
+}
+
+.docs-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent-3);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.docs-button:hover,
+.docs-button:focus-visible {
+  background: var(--accent);
+  color: var(--terminal-bg);
+}
+
+/* large enough to tap */
+@media (pointer: coarse) {
+  .docs-button {
+    min-height: 44px;
+  }
 }
 
 .title {
