@@ -61,7 +61,7 @@ function sceneWaiting(scene, at) {
   return [
     {
       kind: 'merge',
-      title: 'Merge PR assistant#902 — Firewall logging check',
+      title: 'Merge PR assistant#902 — Example task A',
       meta: 'review-gate green · check the verdicts on assistant#901 first',
       at: at(12),
       url: 'https://github.com/vanoorschot-dev/assistant/pulls',
@@ -69,15 +69,15 @@ function sceneWaiting(scene, at) {
     },
     {
       kind: 'answer',
-      title: 'Answer link-pilot#903 — Keep the old report?',
-      meta: 'Report cleanup',
+      title: 'Answer link-pilot#903 — Example question?',
+      meta: 'Example task B',
       at: at(120),
       url: 'https://github.com/vanoorschot-dev/link-pilot/issues',
       action: 'Answer'
     },
     {
       kind: 'install',
-      title: 'Desktop session: install assistant#904 — Samba share',
+      title: 'Desktop session: install assistant#904 — Example task C',
       meta: 'no runbook step named in the hand-off',
       at: at(300),
       url: null,
@@ -85,7 +85,7 @@ function sceneWaiting(scene, at) {
     },
     {
       kind: 'drag',
-      title: 'Drag HobbyHub#905 to Ready — Agent desk card',
+      title: 'Drag HobbyHub#905 to Ready — Example task D',
       meta: 'top of Backlog, nothing open blocks it',
       at: at(1500),
       url: 'https://github.com/orgs/vanoorschot-dev/projects/1',
@@ -139,8 +139,8 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
               name: 'HobbyHub',
               agent: 'pa',
               tasks: [
-                { text: 'Live desk page: stream,…', status: 'in review', state: 'idle' },
-                { text: 'Agent desk page', status: 'draft', state: 'idle' }
+                { text: 'Example task D, with a…', status: 'in review', state: 'idle' },
+                { text: 'Example task E', status: 'draft', state: 'idle' }
               ]
             },
             { name: 'SecretShareApp', agent: 'pa', tasks: [] },
@@ -156,14 +156,14 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
               name: priv('assistant', 'private repo'),
               agent: 'assistant',
               tasks: [
-                { text: priv('agent-desk-event hook', 'private task'), status: 'open', state: 'working' },
-                { text: priv('Samba share', 'private task'), status: 'open', state: 'idle' }
+                { text: priv('Example task A', 'private task'), status: 'open', state: 'working' },
+                { text: priv('Example task C', 'private task'), status: 'open', state: 'idle' }
               ]
             },
             {
               name: priv('link-pilot', 'private repo'),
               agent: 'builder',
-              tasks: [{ text: priv('keep old report?', 'private task'), status: 'waiting', state: 'idle' }]
+              tasks: [{ text: priv('Example question?', 'private task'), status: 'waiting', state: 'idle' }]
             },
             { name: priv('webserver', 'private repo'), agent: 'assistant', tasks: [] }
           ]
@@ -175,13 +175,13 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
     recent: sceneRecent(scene, at, priv),
 
     activity: [
-      { at: at(12), role: 'reviewer', who: 'reviewer', text: priv('approved assistant#902 — firewall logging check', 'approved PR #902 · private repo') },
-      { at: at(19), role: 'assistant', who: 'assistant', text: priv('pushed 3 commits to assistant/firewall-logging', 'pushed 3 commits · private repo') },
-      { at: at(45), role: 'pa', who: 'PA', text: 'opened PR #906 in HobbyHub — agent desk page' },
-      { at: at(63), role: 'pa', who: 'PA', text: priv('created assistant#904 — Samba share', 'created a task · private repo') },
+      { at: at(12), role: 'reviewer', who: 'reviewer', text: priv('approved assistant#902 — Example task A', 'approved PR #902 · private repo') },
+      { at: at(19), role: 'assistant', who: 'assistant', text: priv('pushed 3 commits to assistant/example-task-a', 'pushed 3 commits · private repo') },
+      { at: at(45), role: 'pa', who: 'PA', text: 'opened PR #906 in HobbyHub — Example task E' },
+      { at: at(63), role: 'pa', who: 'PA', text: priv('created assistant#904 — Example task C', 'created a task · private repo') },
       { at: at(151), role: 'me', who: 'Sebastiaan', text: 'merged PR #907 in SecretShareApp' },
       { at: at(176), role: 'builder', who: 'builder', text: priv('link-pilot tests passed', 'tests passed · private repo') },
-      { at: at(250), role: 'server', who: priv('VM 102', 'server'), text: priv('pg_dump calendar + secretshare · 14 kept', 'nightly database backup done') },
+      { at: at(250), role: 'server', who: priv('VM 102', 'server'), text: priv('database backup · 14 kept', 'nightly database backup done') },
       { at: at(700), role: 'server', who: priv('Proxmox', 'server'), text: priv('vzdump of all VMs · ok · 4 m 12 s', 'VM backups done') }
     ],
 

@@ -41,9 +41,9 @@ describe('helpers', () => {
     expect(mapHeight(many)).toBe(8 * REPO_GAP + 120)
   })
   it('keeps short titles and cuts long ones to one line', () => {
-    expect(fitTitle('Agent desk page')).toBe('Agent desk page')
-    expect(fitTitle('Live desk page: stream, flow row')).toBe('Live desk page:…')
-    expect(fitTitle('Live desk page: stream, flow row')).toHaveLength(TASK_TITLE_CHARS)
+    expect(fitTitle('Example task E')).toBe('Example task E')
+    expect(fitTitle('Example task D, with a long title')).toBe('Example task D,…')
+    expect(fitTitle('Example task D, with a long title')).toHaveLength(TASK_TITLE_CHARS)
     expect(fitTitle(undefined)).toBe('')
   })
   it('gives a map tile a short status label', () => {

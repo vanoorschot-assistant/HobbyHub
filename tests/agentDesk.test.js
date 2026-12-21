@@ -65,7 +65,7 @@ describe('mock feed', () => {
   it('hides private names in the public feed', () => {
     for (const scene of ['busy', 'quiet']) {
       const text = JSON.stringify(mockFeed('public', scene))
-      for (const secret of ['link-pilot', 'webserver', 'assistant#', 'in assistant', 'VM 102', 'Samba']) {
+      for (const secret of ['link-pilot', 'webserver', 'assistant#', 'in assistant', 'VM 102', 'Example task A', 'Example task C']) {
         expect(text).not.toContain(secret)
       }
     }
