@@ -42,7 +42,7 @@ function ownerWith(changes) {
 beforeEach(resetDesk)
 
 describe('the page, top to bottom', () => {
-  it('draws the sections in the agreed order for the owner', async () => {
+  it('draws the sections in the agreed order for the owner: header, next step, map, flow, tiles, the rest', async () => {
     const html = await render(mockFeed('owner'))
     const order = [
       'class="desk-top"',
@@ -50,13 +50,22 @@ describe('the page, top to bottom', () => {
       'aria-label="Server"',
       'Your next step',
       'aria-label="Overview"',
+      'aria-label="The flow"',
       'aria-label="Numbers"',
-      'THE FLOW',
       'ACTIVITY',
       'TOKENS PER DAY'
     ].map((marker) => html.indexOf(marker))
     expect(order.every((i) => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it('draws the flow cards without a visible heading', async () => {
+    const html = await render(mockFeed('owner'))
+    const flow = html.slice(html.indexOf('aria-label="The flow"'), html.indexOf('aria-label="Numbers"'))
+    expect(flow).toContain('<b>Security')
+    expect(flow).not.toMatch(/<h\d/)
+    // only the screen-reader label says "The flow", no text on the page
+    expect(html).not.toMatch(/>\s*the flow\s*</i)
   })
 
   it('no longer draws the parts that are gone', async () => {
@@ -87,7 +96,7 @@ describe('the public view', () => {
     expect(html).not.toContain('class="limits"')
     expect(html).not.toContain('System docs')
     expect(html).toContain('aria-label="Overview"')
-    expect(html).toContain('THE FLOW')
+    expect(html).toContain('aria-label="The flow"')
   })
 })
 
@@ -169,7 +178,7 @@ describe('the phone layout', () => {
   it('has a list with one line per role, with the full status', async () => {
     const feed = mockFeed('owner', 'quiet')
     const html = await render(feed)
-    const list = html.slice(html.indexOf('class="phone-roles"'), html.indexOf('aria-label="Numbers"'))
+    const list = html.slice(html.indexOf('class="phone-roles"'), html.indexOf('aria-label="The flow"'))
     expect(withClasses(list, 'role-line')).toBe(feed.map.agents.length)
     expect(list).toContain('No news since the desk restarted')
   })

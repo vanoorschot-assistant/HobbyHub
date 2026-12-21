@@ -73,17 +73,17 @@
         </li>
       </ul>
 
+      <!-- Left out on a phone: the role list above says the same.
+           No visible heading: the cards speak for themselves; the label names it for screen readers. -->
+      <section class="block wide-only" aria-label="The flow">
+        <AgentFlow :map="feed.map" :waiting="feed.stats.waiting" />
+      </section>
+
       <section class="stats" aria-label="Numbers">
         <div v-for="s in stats" :key="s.label" class="stat">
           <span class="stat-value" :class="{ 'is-waiting': s.waiting }">{{ s.value }}</span>
           <span class="stat-label">{{ s.label }}</span>
         </div>
-      </section>
-
-      <!-- Left out on a phone: the role list above says the same. -->
-      <section class="block wide-only" aria-labelledby="flow-heading">
-        <h2 id="flow-heading" class="kicker">THE FLOW</h2>
-        <AgentFlow :map="feed.map" :waiting="feed.stats.waiting" />
       </section>
 
       <div class="split">
@@ -421,16 +421,8 @@ function shortDate(iso) {
   color: var(--accent-3);
 }
 
-.kicker {
-  margin-bottom: 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 400;
-  letter-spacing: 4px;
-  color: var(--accent-3);
-}
-
 .block {
-  margin-top: 1.75rem;
+  margin-top: 1.25rem;
 }
 
 /* server: small blocks on one line */

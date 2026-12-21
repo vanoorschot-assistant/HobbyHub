@@ -255,8 +255,9 @@ most likely include use in the Claude app too (not checked yet).
      `title`, then `meta` and how long it waits (`at`), and a button with
      `action` to `url`. `kind` only styles the row (`drag` is quieter).
   4. The overview map (`map`), without a heading.
-  5. The five number tiles (`stats`).
-  6. The flow (`map.flow` with `map.agents`): one card per role.
+  5. The flow (`map.flow` with `map.agents`): one card per role, without a
+     visible heading (screen readers get the name "The flow").
+  6. The five number tiles (`stats`).
   7. Activity (`activity`) and tokens per day (`usage.days`) side by side;
      the tokens say "agent VM only" and that chats in the Claude app and
      sessions on the PC are not counted.
