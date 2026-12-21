@@ -135,14 +135,17 @@ import AgentMap from '../components/AgentMap.vue'
 import { limitLine } from '../agent-desk/limits'
 import { roleLines } from '../agent-desk/live'
 import { nextStepRows } from '../agent-desk/nextSteps'
+import { useNow } from '../agent-desk/now'
 import { FEED_URL, ago, clock, dayClock, livePill, percent, useAgentDesk } from '../agent-desk/useAgentDesk'
 
 const { feed, state, connection } = useAgentDesk()
 
 const owner = computed(() => feed.value?.viewer === 'owner')
 const pill = computed(() => livePill(connection.value))
+const now = useNow()
 // The server decides: the public feed has no `limits`, so no line is drawn.
-const limits = computed(() => (feed.value ? limitLine(feed.value.usage.limits) : null))
+// Checked again every minute, so a limit past its reset goes without a new feed.
+const limits = computed(() => (feed.value ? limitLine(feed.value.usage.limits, now.value) : null))
 const steps = computed(() => nextStepRows(feed.value.waiting))
 const roles = computed(() => roleLines(feed.value.map, feed.value.stats.waiting))
 const days = computed(() => feed.value.usage.days ?? [])

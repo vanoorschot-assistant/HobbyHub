@@ -246,8 +246,10 @@ most likely include use in the Claude app too (not checked yet).
      rounded number). A window that is `null`, has no number, or whose
      `resetsAt` is missing or already past is unknown and gets no bar; with
      both unknown, or no `limits` at all (the public feed), the whole line
-     is left out. The page doesn't decide anything else about privacy: what
-     it gets, it draws.
+     is left out. This is checked when a feed arrives and again every minute
+     (`src/agent-desk/now.js`), so a passed reset also counts in a quiet
+     hour. The page doesn't decide anything else about privacy: what it
+     gets, it draws.
   2. Server: one small block per `health` item, on one line.
   3. "Your next step" (owner feed, only when `waiting` has rows): per row
      `title`, then `meta` and how long it waits (`at`), and a button with
@@ -260,9 +262,17 @@ most likely include use in the Claude app too (not checked yet).
      sessions on the PC are not counted.
 - **Drawing next steps safely:** `title` and `meta` may quote text by
   strangers (an issue title, a comment's first line), so they are drawn as
-  text, never as HTML (`{{ }}`, not `v-html`). There is no button when
-  `url` is `null` or doesn't start with `https://` (`nextStepRows` in
-  `src/agent-desk/nextSteps.js`).
+  text, never as HTML (`{{ }}`, not `v-html`). A row gets a button only for
+  a link to GitHub of the team (`safeLink` in `src/agent-desk/nextSteps.js`),
+  checked on the address as the browser parses it: scheme `https:`, host
+  exactly `github.com` (no other host, no port, no user name or password),
+  and a path under `/vanoorschot-dev/`, `/orgs/vanoorschot-dev/` (the board)
+  or `/SebastiaanvanOorschot/` (an `answer` row in a watched repo under
+  Sebastiaan's own account links to a comment there), owner names in any
+  case. That covers every link the feed sends: the pull request, the
+  compare link, the comment or item, the runbook step and the board. A
+  `null` link or any other gets no button; the link itself is used as
+  written, query included.
 - **Phone** (up to 760 px wide): server blocks and number tiles two by two;
   the map is replaced by a list with one line per role (the flow's roles,
   then the others, such as the PA) and its full `status`; the flow is left
