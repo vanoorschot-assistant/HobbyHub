@@ -139,25 +139,57 @@ describe('limits', () => {
 })
 
 describe('next steps', () => {
-  it('follows only https links', () => {
-    expect(safeLink('https://github.com/x')).toBe('https://github.com/x')
-    for (const url of [null, undefined, '', 'http://github.com/x', 'javascript:alert(1)', '/agents', 'HTTPS://x']) expect(safeLink(url)).toBeNull()
+  it('follows the team’s GitHub links, exactly as written', () => {
+    for (const url of [
+      'https://github.com/vanoorschot-dev/HobbyHub/pull/901',
+      'https://github.com/vanoorschot-dev/assistant/compare/master...vanoorschot-assistant:assistant:example-branch?quick_pull=1&title=Example+task+A&body=Closes+%23901',
+      'https://github.com/orgs/vanoorschot-dev/projects/1',
+      'https://github.com/vanoorschot-dev/webserver/blob/main/docs/runbook.md#step-9',
+      'https://github.com/SebastiaanvanOorschot/HobbyHub/issues/901#issuecomment-1'
+    ]) {
+      expect(safeLink(url)).toBe(url)
+    }
+  })
+
+  it('follows nothing else', () => {
+    for (const url of [
+      null,
+      undefined,
+      '',
+      'not a link',
+      '/agents',
+      'javascript:alert(1)',
+      'http://github.com/vanoorschot-dev/x',
+      'https://evil.example/',
+      'https://github.com.evil.example/',
+      'https://github.com@evil.example/',
+      'https://user:pw@github.com/vanoorschot-dev/x',
+      'https://github.com/someoneelse/x',
+      'https://github.com/orgs/someoneelse/projects/1',
+      'https://github.com:8443/vanoorschot-dev/x',
+      'https://www.github.com/vanoorschot-dev/x',
+      'https://github.com/vanoorschot-dev/../someoneelse/x',
+      'https://github.com/'
+    ]) {
+      expect(safeLink(url), String(url)).toBeNull()
+    }
   })
 
   it('makes one row per item, with a button only for a safe link', () => {
     const rows = nextStepRows([
-      { kind: 'merge', title: 'Merge PR HobbyHub#901', meta: 'm', at: 'T', url: 'https://github.com/x', action: 'Merge' },
+      { kind: 'merge', title: 'Merge PR HobbyHub#901', meta: 'm', at: 'T', url: 'https://github.com/vanoorschot-dev/x', action: 'Merge' },
       { kind: 'install', title: 'Desktop session: install', meta: 'no runbook', at: 'T', url: null, action: null },
       { kind: 'answer', title: 'Answer', meta: 'm', at: 'T', url: 'javascript:alert(1)', action: 'Answer' }
     ])
-    expect(rows.map((r) => r.button)).toEqual([{ url: 'https://github.com/x', label: 'Merge' }, null, null])
+    expect(rows.map((r) => r.button)).toEqual([{ url: 'https://github.com/vanoorschot-dev/x', label: 'Merge' }, null, null])
     expect(rows.map((r) => r.kind)).toEqual(['merge', 'install', 'answer'])
   })
 
   it('handles a missing list, rows without a title and unknown kinds', () => {
     expect(nextStepRows(undefined)).toEqual([])
-    const rows = nextStepRows([null, { kind: 'merge' }, { kind: 'dance', title: 'T', url: 'https://x' }])
+    const url = 'https://github.com/vanoorschot-dev/x'
+    const rows = nextStepRows([null, { kind: 'merge' }, { kind: 'dance', title: 'T', url }])
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ kind: 'other', meta: '', at: null, button: { url: 'https://x', label: 'Open' } })
+    expect(rows[0]).toMatchObject({ kind: 'other', meta: '', at: null, button: { url, label: 'Open' } })
   })
 })
