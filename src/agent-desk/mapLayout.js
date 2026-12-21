@@ -29,6 +29,28 @@ export function fitTitle(text, max = TASK_TITLE_CHARS) {
   return title.length > max ? `${title.slice(0, max - 1)}…` : title
 }
 
+// About what fits on the status line of an agent tile.
+export const AGENT_STATUS_CHARS = 16
+
+// The feed's longer status sentences, as short labels for a map tile; the
+// full sentence goes in the tile's tooltip, the flow and the phone list.
+const SHORT_STATUSES = [
+  [/^No news since the desk restarted/, () => 'no news yet'],
+  [/^No sign of life for (.+)$/, (m) => `no sign ${m[1]}`],
+  [/^queued:/, () => 'queued'],
+  [/^Last run failed/, () => 'last run failed'],
+  [/^checking security$/, () => 'checking']
+]
+
+export function shortStatus(status) {
+  const text = String(status ?? '')
+  for (const [pattern, label] of SHORT_STATUSES) {
+    const match = text.match(pattern)
+    if (match) return fitTitle(label(match), AGENT_STATUS_CHARS)
+  }
+  return fitTitle(text, AGENT_STATUS_CHARS)
+}
+
 // The second worker's chair stays on the map, empty, until there is one.
 const EMPTY_CHAIR = { id: 'worker2', name: 'Worker 2', side: 'right', state: 'empty', status: 'empty chair' }
 
@@ -69,6 +91,8 @@ export function layoutMap(map, { waiting = 0, recent = [] } = {}) {
         ...a,
         label: displayName(a),
         state: liveState(a, waiting),
+        status: shortStatus(a.status),
+        fullStatus: String(a.status ?? ''),
         side,
         x: COL[side],
         y: stackY(i, col.length, AGENT_GAP, height)
