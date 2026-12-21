@@ -147,35 +147,6 @@ const cards = computed(() => flowCards(props.map, props.waiting))
   }
 }
 
-@keyframes run-down {
-  from {
-    transform: translateY(-8px);
-  }
-  to {
-    transform: translateY(1.25rem);
-  }
-}
-
-@media (max-width: 759px) {
-  .flow-row {
-    flex-direction: column;
-  }
-
-  .connector {
-    flex: 0 0 1.25rem;
-    width: 1px;
-    height: auto;
-  }
-
-  .connector.fed .spark {
-    top: 0;
-    left: -1px;
-    width: 3px;
-    height: 8px;
-    animation-name: run-down;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .role.working {
     animation: none;

@@ -1,11 +1,15 @@
 // Sample feed for development only (see useAgentDesk.js). It follows the feed
-// format in docs/agent-desk-feed.md. In dev, on /agents:
-// - ?viewer=owner: the full feed on ops.sebaslive.xyz;
+// format in docs/agent-desk-feed.md, with only the fields the desk uses. In
+// dev, on /agents:
+// - ?viewer=owner: the full feed on ops.sebaslive.xyz (next steps, limits);
 // - ?scene=quiet: the other states (nothing waiting, a stale reviewer, the
-//   builder testing, no plan limits, no recent events);
+//   builder testing, a Secretary with no news, both plan limits unknown, no
+//   recent events);
 // - ?live=0: the grey "reconnecting" pill.
 
 const MIN = 60_000
+
+const FLOW = ['me', 'assistant', 'worker', 'reviewer', 'security-officer', 'builder']
 
 // Who does what in each scene; together they show every state.
 function sceneAgents(scene, at) {
@@ -14,9 +18,10 @@ function sceneAgents(scene, at) {
       waiting: 0,
       agents: [
         { id: 'pa', name: 'PA', note: 'Claude app', side: 'left', state: 'idle', since: at(300), status: 'idle 5 h', star: true },
-        { id: 'reviewer', name: 'Reviewer', note: 'subagent', side: 'left', state: 'stale', since: at(4), status: 'stale?' },
+        { id: 'reviewer', name: 'Reviewer', note: 'subagent', side: 'left', state: 'stale', since: at(4), status: 'No sign of life for 24 min' },
+        { id: 'security-officer', name: 'Security officer', note: 'subagent', side: 'left', state: 'idle', since: null, status: 'No news since the desk restarted' },
         { id: 'me', name: 'Sebastiaan', side: 'left', state: 'waiting', since: null, status: '0 waiting' },
-        { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'idle', since: at(40), status: 'idle 40 min', star: true },
+        { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'idle', since: null, status: 'No news since the desk restarted', star: true },
         { id: 'builder', name: 'Builder', note: 'CI runner', side: 'right', state: 'working', since: at(1), status: 'testing' },
         { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'idle', since: at(45), status: 'idle 45 min' }
       ],
@@ -24,11 +29,12 @@ function sceneAgents(scene, at) {
     }
   }
   return {
-    waiting: 2,
+    waiting: 3,
     agents: [
       { id: 'pa', name: 'PA', note: 'Claude app', side: 'left', state: 'idle', since: at(8), status: 'idle 8 min', star: true },
       { id: 'reviewer', name: 'Reviewer', note: 'subagent', side: 'left', state: 'working', since: at(2), status: 'reviewing' },
-      { id: 'me', name: 'Sebastiaan', side: 'left', state: 'waiting', since: at(12), status: '2 waiting' },
+      { id: 'security-officer', name: 'Security officer', note: 'subagent', side: 'left', state: 'idle', since: at(70), status: 'idle 1 h' },
+      { id: 'me', name: 'Sebastiaan', side: 'left', state: 'waiting', since: at(12), status: '3 waiting' },
       { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'working', since: at(15), status: 'working', star: true },
       { id: 'builder', name: 'Builder', note: 'CI runner', side: 'right', state: 'idle', since: at(120), status: 'idle 2 h' },
       { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'working', since: at(9), status: 'working' }
@@ -44,12 +50,51 @@ function sceneRecent(scene, at, priv) {
     { at: at(9), who: 'worker', text: 'started working in HobbyHub' },
     { at: at(15), who: 'assistant', text: `started a session in ${priv('assistant', 'a private repo')}` },
     { at: at(15), who: 'doorbell', text: 'rang: work on GitHub' },
-    { at: at(48), who: 'worker', text: `finished in ${priv('webserver', 'a private repo')}` },
-    { at: at(52), who: 'doorbell', text: 'session finished' },
-    { at: at(53), who: 'assistant', text: 'ended a session' }
+    { at: at(48), who: 'worker', text: `finished in ${priv('webserver', 'a private repo')}` }
   ]
 }
 
+// Sebastiaan's next steps, one of each kind; the install has no runbook
+// step, so no link and no button.
+function sceneWaiting(scene, at) {
+  if (scene === 'quiet') return []
+  return [
+    {
+      kind: 'merge',
+      title: 'Merge PR assistant#902 — Example task A',
+      meta: 'review-gate green · check the verdicts on assistant#901 first',
+      at: at(12),
+      url: 'https://github.com/vanoorschot-dev/assistant/pulls',
+      action: 'Merge'
+    },
+    {
+      kind: 'answer',
+      title: 'Answer link-pilot#903 — Example question?',
+      meta: 'Example task B',
+      at: at(120),
+      url: 'https://github.com/vanoorschot-dev/link-pilot/issues',
+      action: 'Answer'
+    },
+    {
+      kind: 'install',
+      title: 'Desktop session: install assistant#904 — Example task C',
+      meta: 'no runbook step named in the hand-off',
+      at: at(300),
+      url: null,
+      action: null
+    },
+    {
+      kind: 'drag',
+      title: 'Drag HobbyHub#905 to Ready — Example task D',
+      meta: 'top of Backlog, nothing open blocks it',
+      at: at(1500),
+      url: 'https://github.com/orgs/vanoorschot-dev/projects/1',
+      action: 'Board'
+    }
+  ]
+}
+
+// Owner feed only: the public feed has no `limits` field at all.
 function sceneLimits(scene, at) {
   if (scene === 'quiet') return { fiveHour: null, sevenDay: null, asOf: null }
   return {
@@ -75,32 +120,16 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
     version: 1,
     viewer,
     generatedAt: at(0),
-    status: { state: 'working', text: priv('working on assistant#14', 'working on 1 task') },
-    latest: { text: priv('reviewer approved assistant#12', 'reviewer approved PR #12 · private repo'), at: at(12) },
-    stats: { tasksDone7d: 14, prsMerged7d: 9, waiting, roles: 4, uptime30d: 99.9 },
+    status: { state: 'working', text: priv('working on assistant#901', 'working on 1 task') },
+    latest: { text: priv('reviewer approved assistant#902', 'reviewer approved PR #902 · private repo'), at: at(12) },
+    stats: { tasksDone7d: 14, prsMerged7d: 9, waiting, roles: FLOW.length - 1, uptime30d: 99.9 },
 
-    waiting: owner && waiting
-      ? [
-          {
-            title: 'Merge assistant#12 — plan §8.4 firewall logging',
-            meta: 'approved by reviewer · labelled needs-sebastiaan',
-            at: at(12),
-            url: 'https://github.com/vanoorschot-dev/assistant/pulls',
-            action: 'Review PR'
-          },
-          {
-            title: 'Question in link-pilot — keep the 2026-12-09 report?',
-            meta: 'the assistant is waiting for an answer',
-            at: at(120),
-            url: 'https://github.com/vanoorschot-dev/link-pilot/issues',
-            action: 'Answer'
-          }
-        ]
-      : [],
+    waiting: owner ? sceneWaiting(scene, at) : [],
 
     map: {
-      pillar: { roles: 4, sessions: 3, working: agents.filter((a) => a.state === 'working').length },
+      pillar: { roles: FLOW.length - 1, sessions: 3, working: agents.filter((a) => a.state === 'working').length },
       agents,
+      flow: FLOW,
       groups: [
         {
           side: 'left',
@@ -110,8 +139,8 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
               name: 'HobbyHub',
               agent: 'pa',
               tasks: [
-                { text: 'Live desk page: stream,…', status: 'in review', state: 'idle' },
-                { text: 'Agent desk page', status: 'draft', state: 'idle' }
+                { text: 'Example task D, with a…', status: 'in review', state: 'idle' },
+                { text: 'Example task E', status: 'draft', state: 'idle' }
               ]
             },
             { name: 'SecretShareApp', agent: 'pa', tasks: [] },
@@ -127,14 +156,14 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
               name: priv('assistant', 'private repo'),
               agent: 'assistant',
               tasks: [
-                { text: priv('agent-desk-event hook', 'private task'), status: 'open', state: 'working' },
-                { text: priv('Samba share files VM', 'private task'), status: 'open', state: 'idle' }
+                { text: priv('Example task A', 'private task'), status: 'open', state: 'working' },
+                { text: priv('Example task C', 'private task'), status: 'open', state: 'idle' }
               ]
             },
             {
               name: priv('link-pilot', 'private repo'),
               agent: 'builder',
-              tasks: [{ text: priv('keep 12-09 report?', 'private task'), status: 'waiting', state: 'idle' }]
+              tasks: [{ text: priv('Example question?', 'private task'), status: 'waiting', state: 'idle' }]
             },
             { name: priv('webserver', 'private repo'), agent: 'assistant', tasks: [] }
           ]
@@ -146,55 +175,27 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
     recent: sceneRecent(scene, at, priv),
 
     activity: [
-      { at: at(12), role: 'reviewer', who: 'reviewer', text: priv('approved assistant#12 — firewall logging check', 'approved PR #12 · private repo') },
-      { at: at(19), role: 'assistant', who: 'assistant', text: priv('pushed 3 commits to assistant/plan-8-4', 'pushed 3 commits · private repo') },
-      { at: at(45), role: 'pa', who: 'PA', text: 'opened PR #2 in HobbyHub — agent desk page' },
-      { at: at(63), role: 'pa', who: 'PA', text: priv('created assistant#14 — Samba share for files VM', 'created a task · private repo') },
-      { at: at(151), role: 'me', who: 'Sebastiaan', text: 'merged PR #6 in SecretShareApp' },
+      { at: at(12), role: 'reviewer', who: 'reviewer', text: priv('approved assistant#902 — Example task A', 'approved PR #902 · private repo') },
+      { at: at(19), role: 'assistant', who: 'assistant', text: priv('pushed 3 commits to assistant/example-task-a', 'pushed 3 commits · private repo') },
+      { at: at(45), role: 'pa', who: 'PA', text: 'opened PR #906 in HobbyHub — Example task E' },
+      { at: at(63), role: 'pa', who: 'PA', text: priv('created assistant#904 — Example task C', 'created a task · private repo') },
+      { at: at(151), role: 'me', who: 'Sebastiaan', text: 'merged PR #907 in SecretShareApp' },
       { at: at(176), role: 'builder', who: 'builder', text: priv('link-pilot tests passed', 'tests passed · private repo') },
-      { at: at(250), role: 'server', who: priv('VM 102', 'server'), text: priv('pg_dump calendar + secretshare · 14 kept', 'nightly database backup done') },
+      { at: at(250), role: 'server', who: priv('VM 102', 'server'), text: priv('database backup · 14 kept', 'nightly database backup done') },
       { at: at(700), role: 'server', who: priv('Proxmox', 'server'), text: priv('vzdump of all VMs · ok · 4 m 12 s', 'VM backups done') }
     ],
 
     usage: {
       days,
-      sessions: 38,
-      tokens: days.reduce((sum, d) => sum + d.tokens, 0),
-      splitLabel: owner ? 'by repo' : 'by kind of work',
-      split: owner
-        ? [
-            { name: 'assistant', pct: 44 },
-            { name: 'SecretShareApp', pct: 23 },
-            { name: 'link-pilot', pct: 19 },
-            { name: 'HobbyHub', pct: 14 }
-          ]
-        : [
-            { name: 'building', pct: 52 },
-            { name: 'reviewing', pct: 21 },
-            { name: 'planning', pct: 17 },
-            { name: 'server upkeep', pct: 10 }
-          ],
-      limits: sceneLimits(scene, at)
-    },
-
-    thread: {
-      title: priv('assistant#12 · firewall logging check', 'task in a private repo · content hidden'),
-      url: owner ? 'https://github.com/vanoorschot-dev/assistant/pulls' : null,
-      messages: [
-        { at: at(80), role: 'me', who: 'Sebastiaan', text: priv('Check that VM 102 firewall logging shows dropped traffic.', 'Asks for a change.') },
-        { at: at(72), role: 'pa', who: 'PA', text: priv('Plan: grep tap102i0, test DNS query to 8.8.8.8, expect DROP. OK? — OK.', 'Writes a plan, gets an OK, hands it to the assistant.') },
-        { at: at(54), role: 'assistant', who: 'assistant', text: priv('Ran the test, the DROP line shows up. Opened a PR.', 'Does the work on a branch, opens a PR.') },
-        { at: at(42), role: 'reviewer', who: 'reviewer', text: priv('Runbook step 3 still says tap102i1. Fix that first.', 'Asks for 1 change.') },
-        { at: at(19), role: 'assistant', who: 'assistant', text: priv('Fixed the interface name in the runbook.', 'Makes the change, tests pass.') },
-        { at: at(12), role: 'reviewer', who: 'reviewer', text: 'Approved. Labelled needs-sebastiaan.' }
-      ]
+      ...(owner ? { limits: sceneLimits(scene, at) } : {})
     },
 
     health: [
-      { name: priv('VM 102 web', 'web'), ok: true, text: priv('tunnel web2 up · 4 sites checked', 'serves this site') },
-      { name: priv('VM 100 agent', 'agents'), ok: true, text: priv('Remote Control active · 1 session', '1 session running') },
-      { name: priv('VM 101 builder', 'builder'), ok: true, text: priv('runner idle', 'runner idle') },
-      { name: priv('pve heartbeat', 'backups'), ok: true, text: priv('vzdump 01:00 ok · last ping 3 min ago', 'last run ok') }
+      { name: priv('VM 102 web', 'web'), ok: true, text: priv('up · last ping 2 min ago', 'running') },
+      { name: priv('VM 100 agent', 'agents'), ok: true, text: priv('up · last ping 3 min ago', 'running') },
+      { name: priv('VM 101 builder', 'builder'), ok: true, text: priv('up · last ping 4 min ago', 'running') },
+      { name: priv('pve heartbeat', 'host'), ok: true, text: priv('up · last ping 3 min ago', 'running') },
+      { name: priv('pve alerts', 'alerts'), ok: scene !== 'quiet', text: priv(scene === 'quiet' ? 'down · last ping 2 h ago' : 'up · last ping 5 min ago', scene === 'quiet' ? 'needs attention' : 'running') }
     ]
   }
 }

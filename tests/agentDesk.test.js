@@ -65,7 +65,7 @@ describe('mock feed', () => {
   it('hides private names in the public feed', () => {
     for (const scene of ['busy', 'quiet']) {
       const text = JSON.stringify(mockFeed('public', scene))
-      for (const secret of ['link-pilot', 'webserver', 'assistant#', 'in assistant', 'VM 102', 'Samba']) {
+      for (const secret of ['link-pilot', 'webserver', 'assistant#', 'in assistant', 'VM 102', 'Example task A', 'Example task C']) {
         expect(text).not.toContain(secret)
       }
     }
@@ -75,15 +75,24 @@ describe('mock feed', () => {
     for (const scene of ['busy', 'quiet']) {
       const feed = parseFeed(mockFeed('owner', scene))
       expect(Array.isArray(feed.recent)).toBe(true)
-      expect(feed.usage.limits).toHaveProperty('asOf')
+      expect(feed.map.flow).toContain('security-officer')
+      expect(feed.map.agents.some((a) => a.id === 'security-officer')).toBe(true)
       for (const a of feed.map.agents) expect(a).toHaveProperty('since')
     }
     expect(mockFeed('owner', 'quiet').waiting).toEqual([])
+  })
+  it('sends the plan limits in the owner feed only, as the server does', () => {
+    for (const scene of ['busy', 'quiet']) {
+      expect(mockFeed('owner', scene).usage.limits).toHaveProperty('asOf')
+      expect(mockFeed('public', scene).usage).not.toHaveProperty('limits')
+    }
   })
   it('shows them in the owner feed', () => {
     const owner = mockFeed('owner')
     expect(JSON.stringify(owner)).toContain('link-pilot')
     expect(owner.waiting.length).toBeGreaterThan(0)
+    expect(owner.waiting.every((w) => typeof w.kind === 'string')).toBe(true)
+    expect(owner.waiting.some((w) => w.url === null)).toBe(true)
   })
 })
 

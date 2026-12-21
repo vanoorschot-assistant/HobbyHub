@@ -56,8 +56,8 @@ why. The owner feed is always the new one.
 
 ## Shape
 
-All times are ISO 8601 strings in UTC. Fields marked *owner* are empty or
-redacted in the public feed.
+All times are ISO 8601 strings in UTC. Fields marked *owner* are empty,
+redacted or absent in the public feed.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -77,7 +77,7 @@ redacted in the public feed.
 | `map.links` | `[{ from, to, kind: "review" }]` | Dashed lines between agents. |
 | `activity` | `[{ at, role, who, text }]` | GitHub activity, newest first. `role`: `me`, `pa`, `assistant`, `reviewer`, `builder`, `server`. |
 | `recent` | `[{ at, who, text }]` | The last 20 agent events, newest first. See "Recent" below. |
-| `usage` | `{ days: [{ date, tokens }], sessions, tokens, tokensScope, splitLabel, split: [{ name, pct }], limits }` | `date` is `YYYY-MM-DD`. `tokensScope` says what the numbers count: `sessions on the agent VM only`. `split` is `[]` and `splitLabel` `by repo: not known yet` until the exporter can tell repos apart. `limits`: see below. |
+| `usage` | `{ days: [{ date, tokens }], sessions, tokens, tokensScope, splitLabel, split: [{ name, pct }], limits? }` | `date` is `YYYY-MM-DD`. `tokensScope` says what the numbers count: `sessions on the agent VM only`. `split` is `[]` and `splitLabel` `by repo: not known yet` until the exporter can tell repos apart. `limits` *owner*: only in the owner feed, see below; the public feed has no `limits` field. |
 | `thread` | `{ title, url \| null, messages: [{ at, role, who, text }] }` | One finished task: the newest merged pull request. A public repo's story that names a private repo (in its title or a comment) is skipped for the next newest, with one log line. Text *owner*. |
 | `health` | `[{ name, ok, text }]` | Server tiles. Details *owner*. |
 
@@ -215,7 +215,10 @@ the service.
 
 ### Plan limits
 
-`usage.limits` is `{ fiveHour, sevenDay, asOf }`:
+`usage.limits` is in the owner feed only. The public feed leaves the field
+out altogether, also when the limits are known, so no percentage, reset time
+or `asOf` ever reaches a visitor's browser. In the owner feed it is
+`{ fiveHour, sevenDay, asOf }`:
 
 - `fiveHour`, `sevenDay`: `{ usedPct, resetsAt }` or `null` while unknown
   (not sent yet, or past its reset time). `usedPct` is 0–100.
@@ -234,30 +237,75 @@ most likely include use in the Claude app too (not checked yet).
   back. A broken stream message is skipped and the last good feed stays.
   Without a feed at all the homepage card stays hidden and `/agents` says
   the desk is offline.
+- **The page, top to bottom** (`src/views/AgentsView.vue`), the same for
+  both feeds, with parts left out when the feed has nothing for them:
+  1. A header that stays at the top: back link, the LIVE pill, and with the
+     owner feed "System docs" and the owner label. Below it the plan limits
+     (`usage.limits`): per window a bar, the percentage and the reset time,
+     then "as of" (`asOf`). A bar turns amber from 80% (judged on the
+     rounded number). A window that is `null`, has no number, or whose
+     `resetsAt` is missing or already past is unknown and gets no bar; with
+     both unknown, or no `limits` at all (the public feed), the whole line
+     is left out. This is checked when a feed arrives and again every minute
+     (`src/agent-desk/now.js`), so a passed reset also counts in a quiet
+     hour. The page doesn't decide anything else about privacy: what it
+     gets, it draws.
+  2. Server: one small block per `health` item, on one line.
+  3. "Your next step" (owner feed, only when `waiting` has rows): per row
+     `title`, then `meta` and how long it waits (`at`), and a button with
+     `action` to `url`. `kind` only styles the row (`drag` is quieter).
+  4. The overview map (`map`), without a heading.
+  5. The flow (`map.flow` with `map.agents`): one card per role, without a
+     visible heading (screen readers get the name "The flow").
+  6. The five number tiles (`stats`).
+  7. Activity (`activity`) and tokens per day (`usage.days`) side by side;
+     the tokens say "agent VM only" and that chats in the Claude app and
+     sessions on the PC are not counted.
+- **Drawing next steps safely:** `title` and `meta` may quote text by
+  strangers (an issue title, a comment's first line), so they are drawn as
+  text, never as HTML (`{{ }}`, not `v-html`). A row gets a button only for
+  a link to GitHub of the team (`safeLink` in `src/agent-desk/nextSteps.js`),
+  checked on the address as the browser parses it: scheme `https:`, host
+  exactly `github.com` (no other host, no port, no user name or password),
+  and a path under `/vanoorschot-dev/`, `/orgs/vanoorschot-dev/` (the board)
+  or `/SebastiaanvanOorschot/` (an `answer` row in a watched repo under
+  Sebastiaan's own account links to a comment there), owner names in any
+  case. That covers every link the feed sends: the pull request, the
+  compare link, the comment or item, the runbook step and the board. A
+  `null` link or any other gets no button; the link itself is used as
+  written, query included.
+- **Phone** (up to 760 px wide): server blocks and number tiles two by two;
+  the map is replaced by a list with one line per role (the flow's roles,
+  then the others, such as the PA) and its full `status`; the flow is left
+  out, as that list shows the same. The owner label and the reset times are
+  left out of the header. Links that act as buttons are at least 44 px
+  high on a touch screen, and nothing moves when the visitor asks for
+  reduced motion.
 - **What the page adds itself** (layout only, no data): the Secretary is the
-  agent with id `assistant`; Sebastiaan glows amber only while
-  `stats.waiting` is above 0; an empty "Worker 2" chair; the worker's wire
-  goes to the repo named in its last `started working in …` event in
-  `recent`, or else to the repo with a task being worked on; a
-  reviewer ↔ worker wire while the reviewer works. A task's text is cut to
-  16 characters on the map (`fitTitle` in `src/agent-desk/mapLayout.js`),
-  with the whole text in its tooltip and the screen-reader list, so
-  `an issue from someone else` shows as `an issue from s…` and
-  `a pull request from someone else` as `a pull request …`. An older feed
-  without `recent` or `usage.limits` still works ("nothing yet", "no recent
-  session").
-- **Next steps, not drawn yet:** the page still draws `waiting` under
-  "Waiting on you" with `title`, `meta` and a button to `url`. It doesn't
-  use `kind` or `fixing` yet, and a row whose `url` and `action` are `null`
-  still draws its button, empty and without a link; drawing the new rows is
-  a later change.
-- **Drawing next steps safely** (for that later change): `title` and `meta`
-  may quote text by strangers (an issue title, a comment's first line), so
-  draw them as text, never as HTML (`{{ }}`, not `v-html`); and draw no
-  button when `url` is `null` or doesn't start with `https://`.
+  agent with id `assistant`, and `security-officer` is called "Security";
+  Sebastiaan glows amber only while `stats.waiting` is above 0; an empty
+  "Worker 2" chair; the worker's wire goes to the repo named in its last
+  `started working in …` event in `recent`, or else to the repo with a task
+  being worked on; a reviewer ↔ worker wire while the reviewer works. A
+  task's text is cut to 16 characters on the map (`fitTitle` in
+  `src/agent-desk/mapLayout.js`), with the whole text in its tooltip and the
+  screen-reader list, so `an issue from someone else` shows as
+  `an issue from s…` and `a pull request from someone else` as
+  `a pull request …`. An agent tile on the map shows a short label
+  (`shortStatus`: `no news yet`, `no sign 35 min`, `queued`,
+  `last run failed`, `checking`, or the status cut to 16 characters), with
+  the full `status` in its tooltip, the screen-reader list, the flow and the
+  phone list. An older feed without `map.flow` gets the page's own role
+  order; one without `recent` or `usage.limits` still works.
+- **Fields the page doesn't use** (the feed may keep sending them):
+  `status` and `latest` (only the homepage card uses them),
+  `waitingNotShown`, `fixing`, `thread`, and in `usage` the fields
+  `sessions`, `tokens`, `tokensScope`, `splitLabel` and `split`.
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
-  the server. On `/agents`: `?viewer=owner` shows the full feed,
-  `?scene=quiet` the other states (nothing waiting, a stale reviewer, the
-  builder testing, no limits, no recent events), `?live=0` the grey
+  the server; the mock has only the fields the desk uses. On `/agents`:
+  `?viewer=owner` shows the full feed (next steps of each kind, one without
+  a link, and the limits), `?scene=quiet` the other states (nothing
+  waiting, a stale reviewer, the builder testing, no news from the
+  Secretary, both limits unknown, no recent events), `?live=0` the grey
   "reconnecting" pill. A build with `VITE_AGENT_DESK_MOCK=1` also uses the
   mock (for previews only, never for the live site).

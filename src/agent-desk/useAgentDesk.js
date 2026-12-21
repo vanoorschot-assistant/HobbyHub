@@ -23,7 +23,7 @@ export async function fetchFeed(fetchImpl = globalThis.fetch) {
 
 export function parseFeed(data) {
   if (data?.version !== 1) throw new Error('unknown feed version')
-  for (const key of ['status', 'stats', 'map', 'activity', 'usage', 'thread', 'health']) {
+  for (const key of ['status', 'stats', 'map', 'activity', 'usage', 'health']) {
     if (!data[key]) throw new Error(`feed is missing ${key}`)
   }
   return data

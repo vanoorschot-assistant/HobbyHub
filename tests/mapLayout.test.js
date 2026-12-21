@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  AGENT_STATUS_CHARS,
   AGENT_W,
   MAP_WIDTH,
   REPO_GAP,
@@ -10,6 +11,7 @@ import {
   fitTitle,
   layoutMap,
   mapHeight,
+  shortStatus,
   sideOf,
   stackY,
   withEmptyChair
@@ -39,10 +41,20 @@ describe('helpers', () => {
     expect(mapHeight(many)).toBe(8 * REPO_GAP + 120)
   })
   it('keeps short titles and cuts long ones to one line', () => {
-    expect(fitTitle('Agent desk page')).toBe('Agent desk page')
-    expect(fitTitle('Live desk page: stream, flow row')).toBe('Live desk page:…')
-    expect(fitTitle('Live desk page: stream, flow row')).toHaveLength(TASK_TITLE_CHARS)
+    expect(fitTitle('Example task E')).toBe('Example task E')
+    expect(fitTitle('Example task D, with a long title')).toBe('Example task D,…')
+    expect(fitTitle('Example task D, with a long title')).toHaveLength(TASK_TITLE_CHARS)
     expect(fitTitle(undefined)).toBe('')
+  })
+  it('gives a map tile a short status label', () => {
+    expect(shortStatus('No news since the desk restarted')).toBe('no news yet')
+    expect(shortStatus('No sign of life for 35 min')).toBe('no sign 35 min')
+    expect(shortStatus('queued: your comment on HobbyHub#901 (01:07), starts at the next doorbell run')).toBe('queued')
+    expect(shortStatus('Last run failed')).toBe('last run failed')
+    expect(shortStatus('checking security')).toBe('checking')
+    expect(shortStatus('a status nobody planned for')).toBe('a status nobody planned for'.slice(0, AGENT_STATUS_CHARS - 1) + '…')
+    expect(shortStatus('idle 12 min')).toBe('idle 12 min')
+    expect(shortStatus(undefined)).toBe('')
   })
   it('adds the empty chair for a second worker once', () => {
     const agents = withEmptyChair([{ id: 'worker' }])
@@ -127,6 +139,16 @@ describe('layoutMap, live', () => {
     const out = layoutMap(busy.map)
     expect(agent(out, 'assistant').label).toBe('Secretary')
     expect(agent(out, 'worker2').state).toBe('empty')
+  })
+
+  it('puts the security officer on the map', () => {
+    expect(agent(layoutMap(busy.map), 'security-officer').label).toBe('Security')
+  })
+
+  it('keeps the short label on the tile and the full sentence beside it', () => {
+    const secretary = agent(layoutMap(quiet.map), 'assistant')
+    expect(secretary.status).toBe('no news yet')
+    expect(secretary.fullStatus).toBe('No news since the desk restarted')
   })
 
   it('shows Sebastiaan amber only when something waits', () => {
