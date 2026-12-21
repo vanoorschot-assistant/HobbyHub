@@ -27,11 +27,28 @@ Access, with Sebastiaan's account) the full feed. The page never hides
 private data itself: whatever reaches the browser can be read in its network
 tab.
 
+Anyone with a GitHub account can open an issue or a pull request on a
+public repo, so the public feed shows a title only when the bot
+(`vanoorschot-assistant`) or Sebastiaan (the PA pushes as him) wrote it.
+Anyone else's title shows as `an issue from someone else` or
+`a pull request from someone else`: on a task tile, in an `activity` line
+(also for a pull request Sebastiaan merged) and in the `thread` title. Such a
+pull request is never the team's work, also when it comes from a branch of
+the bot's public fork: its opening is no team member's line in the story or
+in `activity`, and it never makes the Secretary's status or a tile
+`working`. The owner feed keeps the real titles.
+
 A public repo's own text can name a private repo too (a pull request title
 or a branch name). The public feed then shows that line without its title
-or branch, and a task tile as `private task`. A watched repo that hasn't
-loaded yet counts as private here, as its privacy is unknown; once it
-loads, its real privacy is used. As a last step every public feed is checked for private repo names. If the check
+or branch, and a task tile as `private task`. Every repo the service knows
+from its settings (`REPOS`, `GATE_REPOS`, `DEFAULT_BRANCHES`) that isn't
+watched and loaded as public counts as private here, as its privacy is
+unknown; a watched repo uses its real privacy once it loads. A public repo
+whose own name names a private repo is shown as a private one. An item that
+would still name a private repo (an `activity` line, the `thread`) is left
+out of the public feed, and logged once, while the rest is served.
+
+As a last step every public feed is checked for private repo names. If the check
 fails, the server keeps the previous public feed. Right after a start there
 is none yet: then it serves a **starting feed**, in the same shape, with no
 repo data, `status.text` and `latest.text` `the desk is starting`, and logs
@@ -222,8 +239,12 @@ most likely include use in the Claude app too (not checked yet).
   `stats.waiting` is above 0; an empty "Worker 2" chair; the worker's wire
   goes to the repo named in its last `started working in …` event in
   `recent`, or else to the repo with a task being worked on; a
-  reviewer ↔ worker wire while the reviewer works. An older feed without
-  `recent` or `usage.limits` still works ("nothing yet", "no recent
+  reviewer ↔ worker wire while the reviewer works. A task's text is cut to
+  16 characters on the map (`fitTitle` in `src/agent-desk/mapLayout.js`),
+  with the whole text in its tooltip and the screen-reader list, so
+  `an issue from someone else` shows as `an issue from s…` and
+  `a pull request from someone else` as `a pull request …`. An older feed
+  without `recent` or `usage.limits` still works ("nothing yet", "no recent
   session").
 - **Next steps, not drawn yet:** the page still draws `waiting` under
   "Waiting on you" with `title`, `meta` and a button to `url`. It doesn't
