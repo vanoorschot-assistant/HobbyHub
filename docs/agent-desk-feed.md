@@ -27,6 +27,16 @@ Access, with Sebastiaan's account) the full feed. The page never hides
 private data itself: whatever reaches the browser can be read in its network
 tab.
 
+A public repo's own text can name a private repo too (a pull request title
+or a branch name). The public feed then shows that line without its title
+or branch, and a task tile as `private task`. A watched repo that hasn't
+loaded yet counts as private here, as its privacy is unknown; once it
+loads, its real privacy is used. As a last step every public feed is checked for private repo names. If the check
+fails, the server keeps the previous public feed. Right after a start there
+is none yet: then it serves a **starting feed**, in the same shape, with no
+repo data, `status.text` and `latest.text` `the desk is starting`, and logs
+why. The owner feed is always the new one.
+
 ## Shape
 
 All times are ISO 8601 strings in UTC. Fields marked *owner* are empty or
@@ -39,45 +49,133 @@ redacted in the public feed.
 | `generatedAt` | time | |
 | `status` | `{ state: "working" \| "idle", text }` | Pill in the header and on the card. |
 | `latest` | `{ text, at }` | Last line on the homepage card. |
-| `stats` | `{ tasksDone7d, prsMerged7d, waiting, roles, uptime30d }` | Numbers; `uptime30d` in percent, or `null` while unknown (shown as —). |
-| `waiting` | `[{ title, meta, at, url, action }]` | *owner*; `[]` in the public feed. |
-| `map.pillar` | `{ roles, sessions, working }` | |
+| `stats` | `{ tasksDone7d, prsMerged7d, waiting, roles, uptime30d }` | Numbers; `uptime30d` in percent, or `null` while unknown (shown as —). `roles` counts the flow without Sebastiaan: the Secretary, the subagent roles and the builder. |
+| `waiting` | `[{ kind, title, meta, at, url, action }]` | *owner*: Sebastiaan's next steps, at most 5; `[]` in the public feed. See "Your next step" below. (The field keeps its old name, so a page that draws `title`, `meta`, `url` and `action` keeps working.) |
+| `waitingNotShown` | number | *owner*: how many next steps are past the first 5; `0` in the public feed. `stats.waiting` is the total. |
+| `fixing` | `[{ text, at, url }]` | *owner*: the Secretary's pull requests that can't be merged yet, oldest first; `[]` in the public feed. See "Your next step" below. |
+| `map.pillar` | `{ roles, sessions, working }` | `roles` as `stats.roles`. |
 | `map.agents` | `[{ id, name, note?, side: "left" \| "right", state, since, status, star? }]` | See "Agents" below. |
+| `map.flow` | `[id]` | The agent ids of the flow row, left to right: `me`, `assistant`, the subagent roles, `builder`. A new role appears here by itself. |
 | `map.groups` | `[{ side, label, repos: [{ name, agent, tasks: [{ text, status, state }] }] }]` | One group per side. `agent` is an agent `id`; at most 2 tasks per repo are drawn. Private names *owner*. |
 | `map.links` | `[{ from, to, kind: "review" }]` | Dashed lines between agents. |
 | `activity` | `[{ at, role, who, text }]` | GitHub activity, newest first. `role`: `me`, `pa`, `assistant`, `reviewer`, `builder`, `server`. |
 | `recent` | `[{ at, who, text }]` | The last 20 agent events, newest first. See "Recent" below. |
-| `usage` | `{ days: [{ date, tokens }], sessions, tokens, splitLabel, split: [{ name, pct }], limits }` | `date` is `YYYY-MM-DD`. Public split shows private repos as one "private repos" line. `limits`: see below. |
-| `thread` | `{ title, url \| null, messages: [{ at, role, who, text }] }` | One finished task. Text *owner*. |
+| `usage` | `{ days: [{ date, tokens }], sessions, tokens, tokensScope, splitLabel, split: [{ name, pct }], limits }` | `date` is `YYYY-MM-DD`. `tokensScope` says what the numbers count: `sessions on the agent VM only`. `split` is `[]` and `splitLabel` `by repo: not known yet` until the exporter can tell repos apart. `limits`: see below. |
+| `thread` | `{ title, url \| null, messages: [{ at, role, who, text }] }` | One finished task: the newest merged pull request. A public repo's story that names a private repo (in its title or a comment) is skipped for the next newest, with one log line. Text *owner*. |
 | `health` | `[{ name, ok, text }]` | Server tiles. Details *owner*. |
 
 ### Agents
 
 | `id` | `state` comes from |
 |---|---|
-| `assistant`, `worker`, `reviewer` | the agent events from the hooks on the agent VM: working from start to stop |
+| `assistant` (the Secretary) | the agent events: working during a doorbell run (`doorbell_rang` until `doorbell_done`), and in any session while a subagent works. A session that only started is not work. |
+| `worker`, `reviewer`, `security-officer` | the agent events: working from their `subagent_start` until their `subagent_stop` or the end of the session. The subagent roles come from one list in the service (`src/roles.js` in agent-desk). |
 | `builder` | GitHub Actions runs of the private repos |
 | `pa` | always `idle`; `status` says when the PA last committed |
-| `me` | always `waiting`; `status` says how many tasks wait |
+| `me` | always `waiting`; `status` says how many items wait |
 
 `state` is one of:
 
 - `working` — started and not stopped yet;
 - `idle` — not working;
-- `waiting` — Sebastiaan, with tasks waiting for him;
-- `stale` — working, but no event for 20 minutes: probably a lost stop
-  event, so the page shouldn't look confidently busy (`status` is `stale?`).
+- `waiting` — Sebastiaan, with items waiting for him;
+- `stale` — working, but no sign of life for 20 minutes: probably a lost
+  stop event, so the page shouldn't look confidently busy.
+
+When Sebastiaan answered after the label and the next doorbell run picks
+it up, the Secretary is `idle` and `status` says it is queued (see below).
+
+`status` is the line under the name, in plain words:
+
+| When | `status` |
+|---|---|
+| working | `working`, `reviewing`, `checking security`, `testing` |
+| `stale` | `No sign of life for 35 min` (the real time since the last event; pushed again whenever the text changes: every minute, after an hour every hour) |
+| the Secretary, queued (`state` is `idle`) | owner: `queued: your comment on HobbyHub#5 (01:07), starts at the next doorbell run` (clock time in `TIME_ZONE`); public: `queued: an answer from Sebastiaan, starts at the next doorbell run` |
+| the Secretary's last doorbell run failed | `Last run failed`, until the next run starts |
+| idle | `idle 12 min` |
+| nothing known since the desk restarted | `No news since the desk restarted` |
 
 `since` is when `state` last changed (for `stale`: 20 minutes after the last
-event), or `null` while unknown, e.g. right after a restart.
+sign of life; for the queued Secretary: Sebastiaan's answer, owner only), or
+`null` while unknown, e.g. right after a restart, and for the queued
+Secretary in the public feed.
+
+### Your next step
+
+Each row is one action with at most one button. The rows come in this
+order, and within a kind longest waiting first (`drag` keeps the board's
+order):
+
+| `kind` | When | `title` starts with | `action` | `url` |
+|---|---|---|---|---|
+| `merge` | An open pull request by the bot or Sebastiaan whose commit status `review-gate` on its head commit is `success`. A draft too: `meta` then says to click Ready for review first. | `Merge PR` | `Merge` | the pull request |
+| `open` | An issue with the label whose newest bot comment is the hand-off (its first line starts with `READY TO MERGE:`), that hand-off has a compare link, and no pull request is open for it yet | `Open the pull request for` | `Open PR` | the link from the hand-off, exactly as written (see below) |
+| `answer` | Anything with the label whose newest bot comment is not the hand-off | `Answer <repo>#<n> — <first line of that comment>` (the item's title when the bot has no comment); `meta` is the item's title | `Answer` | the bot's newest comment (the item if there is none) |
+| `install` | An issue or pull request with the label `needs-install`, open or closed (the merge closes it; the install comes after) | `Desktop session: install` | `Runbook` | the runbook step from the bot (see below) |
+| `drag` | One of the top 2 cards in the board's Backlog column whose "blocked by" issues are all closed | `Drag <repo>#<n> to Ready` | `Board` | the board |
+
+A row without a link has `url` and `action` `null`: no button rather than a
+link the desk made up.
+
+- **The gate decides merge.** A pull request whose `review-gate` is red
+  (`failure`, `error`), `pending` or missing is never his. When it is the
+  Secretary's (opened by the bot or Sebastiaan from a branch of the bot's
+  fork), it goes on her list, `fixing`, as `fixing PR <repo>#<n>: <reason>`,
+  where the reason is the status's description, `no review-gate status
+  yet`, or `review-gate could not be read (…)` when GitHub doesn't show it.
+  A hand-off whose pull request is open but not green gives him no row.
+- **The link to open a pull request** is the first non-empty line below the
+  last line that says "Open the pull request here" in the hand-off (the
+  text above may quote those words), used as written, with its
+  query (`?quick_pull=1&title=…&body=Closes+%23<n>`). It counts only from
+  the bot, only if the part before `?` starts with
+  `https://github.com/vanoorschot-dev/`, points to the same repo, compares a
+  branch of the bot (`...vanoorschot-assistant:…`) and has no `.` or `..`
+  path segments (a browser would rewrite those to another address), and
+  only if the query has nothing but letters, digits and `_.~%+=&-`.
+  Otherwise the `open` row has no button. A hand-off without any compare
+  link (the pull request already exists) gives no `open` row.
+- **The runbook step** is a line `Install: <link>` in the bot's newest
+  comment that has one, read from the last 30 days of comments. The link
+  must start with `https://github.com/vanoorschot-dev/` and be written as a
+  browser would keep it.
+- **The board** is read once per poll (the webhook doesn't bring board
+  changes). "Blocked by" comes from GitHub's issue dependencies. Draft cards
+  and pull requests on the board are never suggested. When the board can't
+  be read there are no `drag` rows, and the service logs that once until a
+  read works again.
+- Only the first 10 000 characters of a comment are searched.
+- An issue and the pull request that closes it (`Closes #12` or
+  `Closes owner/repo#12` in its description, or the branch of the issue's
+  compare link) are one `merge` row; `meta` then says `closes <repo>#<number>`,
+  naming every labelled issue it closes. Only pull requests opened by the
+  bot or Sebastiaan (their author, not the branch they come from) are
+  joined to an issue: anyone can open one on a public repo, also from a
+  branch of the bot's public fork. Someone else's pull request is shown
+  only if it has the label itself (as `answer`), and without the label its
+  comments and reviews are not read.
+- `at` is how long it has really been waiting: since the label was set, and
+  for a pull request to merge not before it was opened; for `install` since
+  the `needs-install` label was set; for `drag` when the card last changed
+  on the board. A label time comes from the newest page of the item's
+  events; if it isn't there, it is unknown and `at` is when the item was
+  opened.
+- A comment or review by Sebastiaan after the label takes a `merge`, `open`
+  or `answer` row off the list at once (the doorbell removes the label only
+  at its next run); the Secretary's status says it is queued. Without a
+  known label time an item is never taken off this way.
+- `stats.waiting` counts all rows, in both feeds; the public feed has no
+  rows, no `fixing` lines and no links.
 
 ### Recent
 
 What the agents just did, from their events: `who` is `assistant`,
-`worker`, `reviewer` or `doorbell`; `text` is a short line such as
-`started working in HobbyHub` or `finished`. In the public feed a private
-repo shows as `a private repo`. Names and states only: no prompts, tool
-input or file contents ever reach the service.
+`worker`, `reviewer`, `security-officer` or `doorbell`; `text` is a short
+line such as `started working in HobbyHub`, `finished`, `run finished` or
+`run failed`. In the public feed a private repo shows as `a private repo`.
+Names and states only: no prompts, tool input or file contents ever reach
+the service.
 
 ### Plan limits
 
@@ -108,6 +206,10 @@ most likely include use in the Claude app too (not checked yet).
   reviewer ↔ worker wire while the reviewer works. An older feed without
   `recent` or `usage.limits` still works ("nothing yet", "no recent
   session").
+- **Next steps, not drawn yet:** the page still draws `waiting` under
+  "Waiting on you" with `title`, `meta` and a button to `url`. It doesn't
+  use `kind` or `fixing` yet, and a row whose `url` is `null` still shows
+  its button text without a link; drawing the new rows is a later change.
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
   the server. On `/agents`: `?viewer=owner` shows the full feed,
   `?scene=quiet` the other states (nothing waiting, a stale reviewer, the
