@@ -77,7 +77,7 @@ redacted or absent in the public feed.
 | `map.links` | `[{ from, to, kind: "review" }]` | Dashed lines between agents. |
 | `activity` | `[{ at, role, who, text }]` | GitHub activity, newest first. `role`: `me`, `pa`, `assistant`, `reviewer`, `builder`, `server`. |
 | `recent` | `[{ at, who, text }]` | The last 20 agent events, newest first. See "Recent" below. |
-| `usage` | `{ days: [{ date, tokens }], sessions, tokens, tokensScope, splitLabel, split: [{ name, pct }], limits? }` | `date` is `YYYY-MM-DD`. `tokensScope` says what the numbers count: `sessions on the agent VM only`. `split` is `[]` and `splitLabel` `by repo: not known yet` until the exporter can tell repos apart. `limits` *owner*: only in the owner feed, see below; the public feed has no `limits` field. |
+| `usage` | `{ days: [{ date, tokens }], sessions, tokens, tokensScope, splitLabel, split: [{ name, pct }], limits? }` | *owner*: only in the owner feed; the public feed has no `usage` field at all, see "Usage" below. `date` is `YYYY-MM-DD`. `tokensScope` says what the numbers count: `sessions on the agent VM only`. `split` is `[]` and `splitLabel` `by repo: not known yet` until the exporter can tell repos apart. `limits`: see "Plan limits" below. |
 | `thread` | `{ title, url \| null, messages: [{ at, role, who, text }] }` | One finished task: the newest merged pull request. A public repo's story that names a private repo (in its title or a comment) is skipped for the next newest, with one log line. Text *owner*. |
 | `health` | `[{ name, ok, text }]` | Server tiles. Details *owner*. |
 
@@ -213,12 +213,20 @@ line such as `started working in HobbyHub`, `finished`, `run finished` or
 Names and states only: no prompts, tool input or file contents ever reach
 the service.
 
+### Usage
+
+Usage numbers are not for public view: `usage` (tokens and sessions per
+day, and the plan limits in it) is in the owner feed only. The public feed,
+the public stream and the starting feed leave the whole field out, so no
+token count, session count per day or limit ever reaches a visitor's
+browser. The sessions count in `map.pillar.sessions` is not usage: it shows
+activity on the map and stays in both feeds.
+
 ### Plan limits
 
-`usage.limits` is in the owner feed only. The public feed leaves the field
-out altogether, also when the limits are known, so no percentage, reset time
-or `asOf` ever reaches a visitor's browser. In the owner feed it is
-`{ fiveHour, sevenDay, asOf }`:
+`usage.limits` is in the owner feed only, like all of `usage`, also when the
+limits are known, so no percentage, reset time or `asOf` ever reaches a
+visitor's browser. In the owner feed it is `{ fiveHour, sevenDay, asOf }`:
 
 - `fiveHour`, `sevenDay`: `{ usedPct, resetsAt }` or `null` while unknown
   (not sent yet, or past its reset time). `usedPct` is 0–100.
@@ -254,8 +262,8 @@ most likely include use in the Claude app too (not checked yet).
      then "as of" (`asOf`). A bar turns amber from 80% (judged on the
      rounded number). A window that is `null`, has no number, or whose
      `resetsAt` is missing or already past is unknown and gets no bar; with
-     both unknown, or no `limits` at all (the public feed), the whole line
-     is left out. This is checked when a feed arrives and again every minute
+     both unknown, or no `limits` or `usage` at all (the public feed), the
+     whole line is left out. This is checked when a feed arrives and again every minute
      (`src/agent-desk/now.js`), so a passed reset also counts in a quiet
      hour. The page doesn't decide anything else about privacy: what it
      gets, it draws.
@@ -269,7 +277,8 @@ most likely include use in the Claude app too (not checked yet).
   6. The five number tiles (`stats`).
   7. Activity (`activity`) and tokens per day (`usage.days`) side by side;
      the tokens say "agent VM only" and that chats in the Claude app and
-     sessions on the PC are not counted.
+     sessions on the PC are not counted. Without `usage` (the public feed)
+     the tokens panel is left out and activity takes the row.
   8. A footnote: which feed this is and when it was made. With the public
      feed, below it a link to the public technical docs,
      `https://sebaslive.xyz/docs/` (absolute, because on ops.sebaslive.xyz
@@ -309,7 +318,7 @@ most likely include use in the Claude app too (not checked yet).
   `last run failed`, `checking`, or the status cut to 16 characters), with
   the full `status` in its tooltip, the screen-reader list, the flow and the
   phone list. An older feed without `map.flow` gets the page's own role
-  order; one without `recent` or `usage.limits` still works.
+  order; one without `recent`, `usage` or `usage.limits` still works.
 - **Fields the page doesn't use** (the feed may keep sending them):
   `status` and `latest` (only the homepage card uses them, see above),
   `waitingNotShown`, `fixing`, `thread`, and in `usage` the fields
@@ -317,7 +326,8 @@ most likely include use in the Claude app too (not checked yet).
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
   the server; the mock has only the fields the desk uses. On `/agents`:
   `?viewer=owner` shows the full feed (next steps of each kind, one without
-  a link, and the limits), `?scene=quiet` the other states (nothing
+  a link, tokens per day and the limits; the public mock has no `usage`),
+  `?scene=quiet` the other states (nothing
   waiting, a stale reviewer, the builder testing, no news from the
   Secretary, both limits unknown, no recent events), `?live=0` the grey
   "reconnecting" pill. A build with `VITE_AGENT_DESK_MOCK=1` also uses the
