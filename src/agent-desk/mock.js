@@ -54,8 +54,9 @@ function sceneRecent(scene, at, priv) {
   ]
 }
 
-// Sebastiaan's next steps, one of each kind; the install has no runbook
-// step, so no link and no button.
+// Sebastiaan's next steps, one of each kind; the step has a picture to look
+// at first (a second button); the install has no runbook step, so no link
+// and no button.
 function sceneWaiting(scene, at) {
   if (scene === 'quiet') return []
   return [
@@ -66,6 +67,15 @@ function sceneWaiting(scene, at) {
       at: at(12),
       url: 'https://github.com/vanoorschot-dev/assistant/pulls',
       action: 'Merge'
+    },
+    {
+      kind: 'step',
+      title: 'Merge the page change HobbyHub#909',
+      meta: 'step 1 of 2 in the hand-off on HobbyHub#908 — Example task F',
+      at: at(30),
+      url: 'https://github.com/vanoorschot-dev/HobbyHub/pulls',
+      action: 'Open',
+      lookFirst: 'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/900001/artifacts/900002'
     },
     {
       kind: 'answer',
