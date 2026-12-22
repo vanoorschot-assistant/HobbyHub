@@ -67,7 +67,7 @@ redacted or absent in the public feed.
 | `status` | `{ state: "working" \| "idle", text }` | Pill in the header and on the card. |
 | `latest` | `{ text, at }` | Last line on the homepage card. |
 | `stats` | `{ tasksDone7d, prsMerged7d, waiting, roles, uptime30d }` | Numbers; `uptime30d` in percent, or `null` while unknown (shown as —). `roles` counts the flow without Sebastiaan: the Secretary, the subagent roles and the builder. |
-| `waiting` | `[{ kind, title, meta, at, url, action }]` | *owner*: Sebastiaan's next steps, at most 5; `[]` in the public feed. See "Your next step" below. (The field keeps its old name, so a page that draws `title`, `meta`, `url` and `action` keeps working.) |
+| `waiting` | `[{ kind, title, meta, at, url, action, lookFirst? }]` | *owner*: Sebastiaan's next steps, at most 5; `[]` in the public feed. See "Your next step" below. (The field keeps its old name, so a page that draws `title`, `meta`, `url` and `action` keeps working.) `lookFirst` is only on a `step` row with a picture to look at first, see "Look first" below. |
 | `waitingNotShown` | number | *owner*: how many next steps are past the first 5; `0` in the public feed. `stats.waiting` is not the total: it leaves out `drag` rows. |
 | `fixing` | `[{ text, at, url }]` | *owner*: the Secretary's pull requests that can't be merged yet, oldest first; `[]` in the public feed. See "Your next step" below. |
 | `map.pillar` | `{ roles, sessions, working }` | `roles` as `stats.roles`. |
@@ -214,6 +214,23 @@ link the desk made up.
   their other forms, as GitHub reads them) in the decoded `body` is this
   issue. Otherwise the `open` row has no button. A hand-off without any
   compare link (the pull request already exists) gives no `open` row.
+- **Look first.** A hand-off for a HobbyHub pull request that changes the
+  page has a picture of it: its second line (the first below
+  `READY TO MERGE:`) is `Merge here: <pull request>`, and directly below it
+  is a line `Look first: <link>`. The `step` row (the current step of the
+  hand-off's `Your steps:` block) whose link is that pull request (also a
+  tab of it, such as `/files`) gets the link as `lookFirst`, a second button
+  next to its own. It is no step of its own: the desk can't see whether he
+  looked, so it never makes the step wait or done. It counts only when both
+  lines are exactly in that place and form, with nothing else on them but
+  spaces after the link: `Merge here:` names
+  `https://github.com/vanoorschot-dev/<repo>/pull/<n>` (no tab, query or
+  anchor), and the link is exactly
+  `https://github.com/vanoorschot-dev/HobbyHub/actions/runs/<digits>/artifacts/<digits>`
+  (no query, anchor, `.` or `..` segment, `http:`, other repo or owner).
+  Otherwise, or on any other row, there is no `lookFirst` field at all. The
+  page checks the same form again before it draws the button. The public
+  feed has no rows, so never a `lookFirst`.
 - **The runbook step** is a line `Install: <link>` in the bot's newest
   comment that has one, read from the last 30 days of comments. The link
   must be a file on the default branch of a watched repo of the org,
@@ -324,7 +341,9 @@ most likely include use in the Claude app too (not checked yet).
   2. Server: one small block per `health` item, on one line.
   3. "Your next step" (owner feed, only when `waiting` has rows): per row
      `title`, then `meta` and how long it waits (`at`), and a button with
-     `action` to `url`. `kind` only styles the row (`drag` is quieter).
+     `action` to `url`. A row with `lookFirst` gets a quieter "Look first"
+     button before that one. `kind` only styles the row (`drag` is
+     quieter).
   4. The overview map (`map`), without a heading.
   5. The flow (`map.flow` with `map.agents`): one card per role, without a
      visible heading (screen readers get the name "The flow").
@@ -346,7 +365,11 @@ most likely include use in the Claude app too (not checked yet).
   case. That covers every link the feed sends: the pull request, the
   compare link, the comment or item, the runbook step and the board. A
   `null` link or any other gets no button; the link itself is used as
-  written, query included.
+  written, query included. The "Look first" button is stricter
+  (`lookFirstLink` in the same file): only a link that is exactly
+  `https://github.com/vanoorschot-dev/HobbyHub/actions/runs/<digits>/artifacts/<digits>`,
+  the same form the service checks; anything else gives no second button.
+  Both buttons open in a new tab with `rel="noopener noreferrer"`.
 - **Phone** (up to 760 px wide): server blocks and number tiles two by two;
   the map is replaced by a list with one line per role (the flow's roles,
   then the others, such as the PA) and its full `status`; the flow is left
@@ -377,7 +400,8 @@ most likely include use in the Claude app too (not checked yet).
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
   the server; the mock has only the fields the desk uses. On `/agents`:
   `?viewer=owner` shows the full feed (next steps of each kind, one without
-  a link, tokens per day and the limits; the public mock has no `usage`),
+  a link, a step with a "Look first" picture, tokens per day and the
+  limits; the public mock has no `usage`),
   `?scene=quiet` the other states (nothing
   waiting, a stale reviewer, the builder testing, no news from the
   Secretary, both limits unknown, no recent events), `?live=0` the grey
