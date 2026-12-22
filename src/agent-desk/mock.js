@@ -73,7 +73,7 @@ function sceneWaiting(scene, at) {
       title: 'Merge the page change HobbyHub#909',
       meta: 'step 1 of 2 in the hand-off on HobbyHub#908 — Example task F',
       at: at(30),
-      url: 'https://github.com/vanoorschot-dev/HobbyHub/pulls',
+      url: 'https://github.com/vanoorschot-dev/HobbyHub/pull/909',
       action: 'Open',
       lookFirst: 'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/900001/artifacts/900002'
     },
