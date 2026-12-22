@@ -81,6 +81,21 @@ redacted or absent in the public feed.
 | `thread` | `{ title, url \| null, messages: [{ at, role, who, text }] }` | One finished task: the newest merged pull request. A public repo's story that names a private repo (in its title or a comment) is skipped for the next newest, with one log line. Text *owner*. |
 | `health` | `[{ name, ok, text }]` | Server tiles. Details *owner*. |
 
+### Status
+
+`status.state` is `working` while any agent works (the Secretary, a
+subagent role or the builder), otherwise `idle`. `status.text` is:
+
+- `working on HobbyHub#12` while the Secretary works and exactly one card
+  is In progress on the board without the label `needs-sebastiaan` (a card
+  with it waits for Sebastiaan's answer), in a watched repo (only there the
+  label is known). In the public feed a card in a private repo shows as
+  `working on 1 task`, never with its repo's name.
+- `2 agents working` otherwise while something works: no card In
+  progress, more than one, or the board can't be read. An open issue or
+  pull request by the bot alone is never named.
+- `idle` when nothing works.
+
 ### Agents
 
 | `id` | `state` comes from |
@@ -111,7 +126,7 @@ it up, the Secretary is `idle` and `status` says it is queued (see below).
 | the Secretary, queued (`state` is `idle`) | owner: `queued: your comment on HobbyHub#5 (01:07), starts at the next doorbell run` (clock time in `TIME_ZONE`); public: `queued: an answer from Sebastiaan, starts at the next doorbell run` |
 | the Secretary's last doorbell run failed | `Last run failed`, until the next run starts |
 | idle | `idle 12 min` |
-| nothing known since the desk restarted | `No news since the desk restarted` |
+| nothing known since the desk restarted | `No news` |
 
 `since` is when `state` last changed (for `stale`: 20 minutes after the last
 sign of life; for the queued Secretary: Sebastiaan's answer, owner only), or
@@ -256,8 +271,12 @@ most likely include use in the Claude app too (not checked yet).
   `uptime30d` (the desk still shows them as tiles).
 - **The page, top to bottom** (`src/views/AgentsView.vue`), the same for
   both feeds, with parts left out when the feed has nothing for them:
-  1. A header that stays at the top: back link, the LIVE pill, and with the
-     owner feed "System docs" and the owner label. Below it the plan limits
+  1. A header that stays at the top: back link, the LIVE pill, the
+     "System docs" button, and with the owner feed the owner label. The
+     button goes to `/docs/` (the private system docs) with the owner feed,
+     and to `https://sebaslive.xyz/docs/` (the public technical docs;
+     absolute, because the page is also served on ops.sebaslive.xyz) with
+     the public feed: one button, never both. Below it the plan limits
      (`usage.limits`): per window a bar, the percentage and the reset time,
      then "as of" (`asOf`). A bar turns amber from 80% (judged on the
      rounded number). A window that is `null`, has no number, or whose
@@ -279,10 +298,7 @@ most likely include use in the Claude app too (not checked yet).
      the tokens say "agent VM only" and that chats in the Claude app and
      sessions on the PC are not counted. Without `usage` (the public feed)
      the tokens panel is left out and activity takes the row.
-  8. A footnote: which feed this is and when it was made. With the public
-     feed, below it a link to the public technical docs,
-     `https://sebaslive.xyz/docs/` (absolute, because on ops.sebaslive.xyz
-     `/docs/` is the private system docs).
+  8. A footnote: which feed this is and when it was made.
 - **Drawing next steps safely:** `title` and `meta` may quote text by
   strangers (an issue title, a comment's first line), so they are drawn as
   text, never as HTML (`{{ }}`, not `v-html`). A row gets a button only for

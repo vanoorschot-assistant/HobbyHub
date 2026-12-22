@@ -32,6 +32,8 @@ const count = (html, text) => html.split(text).length - 1
 function withClasses(html, ...names) {
   return [...html.matchAll(/class="([^"]*)"/g)].filter((m) => names.every((n) => m[1].split(' ').includes(n))).length
 }
+// The address of each docs button on the page.
+const docsButtons = (html) => [...html.matchAll(/<a href="([^"]*)" class="docs-button"/g)].map((m) => m[1])
 const inMinutes = (m) => new Date(Date.now() + m * 60_000).toISOString()
 
 function ownerWith(changes) {
@@ -94,7 +96,6 @@ describe('the public view', () => {
     const html = await render(mockFeed('public'))
     expect(html).not.toContain('Your next step')
     expect(html).not.toContain('class="limits"')
-    expect(html).not.toContain('System docs')
     expect(html).toContain('aria-label="Overview"')
     expect(html).toContain('aria-label="The flow"')
   })
@@ -116,15 +117,30 @@ describe('the public view', () => {
     expect(html).toContain('4321 sessions')
   })
 
-  it('links to the public technical docs on sebaslive.xyz', async () => {
+  it('has one docs button at the top, to the public docs on sebaslive.xyz, and no footnote link', async () => {
     const html = await render(mockFeed('public'))
-    expect(html).toContain('<a href="https://sebaslive.xyz/docs/" class="tech-docs-link">How the factory works: technical docs</a>')
+    expect(docsButtons(html)).toEqual(['https://sebaslive.xyz/docs/'])
+    expect(html.indexOf('class="docs-button"')).toBeLessThan(html.indexOf('aria-label="Server"'))
+    expect(html).not.toContain('tech-docs-link')
+    expect(html).not.toContain('technical docs')
+  })
+})
+
+describe('the docs button', () => {
+  it('sits next to the live pill with the same icon and text in both views', async () => {
+    for (const viewer of ['public', 'owner']) {
+      const html = await render(mockFeed(viewer))
+      const pills = html.slice(html.indexOf('class="pills"'), html.indexOf('</header>'))
+      expect(pills.indexOf('class="live-pill')).toBeGreaterThanOrEqual(0)
+      expect(pills.indexOf('class="live-pill')).toBeLessThan(pills.indexOf('class="docs-button"'))
+      expect(pills).toMatch(/class="docs-button"><span class="material-symbols-outlined" aria-hidden="true">menu_book<\/span>System docs\s*<\/a>/)
+    }
   })
 
-  it('leaves the public docs link out for the owner, who has the system docs', async () => {
+  it('goes to the private system docs for the owner, never to the public ones', async () => {
     const html = await render(mockFeed('owner'))
-    expect(html).not.toContain('technical docs')
-    expect(html).toContain('System docs')
+    expect(docsButtons(html)).toEqual(['/docs/'])
+    expect(html).not.toContain('https://sebaslive.xyz/docs/')
   })
 })
 
@@ -218,12 +234,12 @@ describe('the phone layout', () => {
     const html = await render(feed)
     const list = html.slice(html.indexOf('class="phone-roles"'), html.indexOf('aria-label="The flow"'))
     expect(withClasses(list, 'role-line')).toBe(feed.map.agents.length)
-    expect(list).toContain('No news since the desk restarted')
+    expect(list).toContain('No news')
   })
 
-  it('shows a short label on the map tile, the full sentence on hover', async () => {
+  it('shows a short label on the map tile, the full status on hover', async () => {
     const html = await render(mockFeed('owner', 'quiet'))
-    expect(html).toContain('title="No news since the desk restarted"')
+    expect(html).toContain('title="No news"')
     expect(html).toContain('<span class="agent-status">no news yet</span>')
   })
 
@@ -254,6 +270,5 @@ describe('motion and touch', () => {
     const css = readFileSync(new URL('../src/views/AgentsView.vue', import.meta.url), 'utf8')
     expect(css).toMatch(/\.step-action \{[^}]*min-height: 44px/)
     expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.docs-button \{\s*min-height: 44px/)
-    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.tech-docs-link \{[^}]*min-height: 44px/)
   })
 })
