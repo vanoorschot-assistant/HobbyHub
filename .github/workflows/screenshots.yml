@@ -1,0 +1,68 @@
+name: Page screenshots
+
+# A pull request that changes the page gets one picture of it: both pages,
+# for a visitor and for the owner, at laptop and phone width. Sebastiaan
+# looks at it before he merges; the reviewer can download it too.
+#
+# Pull requests come from forks, so this runs code nobody has reviewed yet.
+# That is why it only uses `pull_request` (never `pull_request_target` or
+# `workflow_run`), GitHub's throw-away runners (never the home runner), a
+# read-only token and no secrets. The build uses the sample data, so the
+# picture never shows live data.
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/screenshots.mjs'
+      - '.github/workflows/screenshots.yml'
+
+permissions:
+  contents: read
+
+# A new push to the same pull request makes the older picture useless.
+concurrency:
+  group: screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Take screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The same Node as the Dockerfile's build stage.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Build with the sample data
+        run: npm run build
+        env:
+          VITE_AGENT_DESK_MOCK: '1'
+
+      - name: Take screenshots
+        run: node scripts/screenshots.mjs "$RUNNER_TEMP/page-screenshots.png"
+
+      # archive: false uploads the picture as it is, not zipped, so its link
+      # opens the image. The file name is the artifact's name.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/page-screenshots.png
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
