@@ -15,11 +15,19 @@ on:
     paths:
       - 'src/**'
       - 'index.html'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'package-lock.json'
       - 'scripts/screenshots.mjs'
       - '.github/workflows/screenshots.yml'
 
 permissions:
   contents: read
+
+# A new push to the same pull request makes the older picture useless.
+concurrency:
+  group: screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   screenshots:
@@ -31,7 +39,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node comes preinstalled on GitHub's ubuntu-latest runner image.
+      # The same Node as the Dockerfile's build stage.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+
       - name: Install
         run: npm ci --ignore-scripts
 

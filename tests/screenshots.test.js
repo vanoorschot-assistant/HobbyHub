@@ -19,7 +19,7 @@ describe('the pull request screenshots', () => {
     expect(shotList().map((shot) => shot.label)).toContain('/agents · owner · 390 px')
   })
 
-  it('ask for the owner view only with the sample data switch', () => {
+  it('ask for the owner view with ?viewer=owner, and for the visitor view without a query', () => {
     expect(pageUrl('/agents', 'visitor')).toBe('/agents')
     expect(pageUrl('/agents', 'owner')).toBe('/agents?viewer=owner')
   })

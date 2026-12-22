@@ -22,8 +22,9 @@ npm run preview   # serve the built dist/ locally
 
 ## How page changes are checked
 
-A pull request that changes `src/`, `index.html` or the screenshot script
-gets one picture of the page before it is merged. The workflow
+A pull request that changes `src/`, `index.html`, `vite.config.js`,
+`package.json`, `package-lock.json` or the screenshot script gets one
+picture of the page before it is merged. The workflow
 [`.github/workflows/screenshots.yml`](.github/workflows/screenshots.yml)
 builds the site with the sample data (`VITE_AGENT_DESK_MOCK=1`), serves it
 with `vite preview` on GitHub's runner, and
