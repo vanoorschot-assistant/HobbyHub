@@ -236,7 +236,16 @@ most likely include use in the Claude app too (not checked yet).
   ("reconnecting") and `feed.json` is fetched every 60 s until the stream is
   back. A broken stream message is skipped and the last good feed stays.
   Without a feed at all the homepage card stays hidden and `/agents` says
-  the desk is offline.
+  the desk is offline. The homepage card and `/agents` share the one
+  request and the one stream, so the card is live too.
+- **The homepage card** (`src/components/AgentDeskCard.vue`), one link to
+  `/agents` with nothing else to click inside it: the `status` pill, the
+  flow as on the desk (`map.flow` with `map.agents`, Sebastiaan amber while
+  `stats.waiting` is above 0), in smaller cards so six roles fit, and the
+  `latest` line. Up to 760 px wide the flow is replaced by the desk's phone
+  list (one line per role). It draws no usage numbers or limits: it never
+  reads `usage`, and no longer draws `stats.tasksDone7d`, `prsMerged7d` or
+  `uptime30d` (the desk still shows them as tiles).
 - **The page, top to bottom** (`src/views/AgentsView.vue`), the same for
   both feeds, with parts left out when the feed has nothing for them:
   1. A header that stays at the top: back link, the LIVE pill, and with the
@@ -302,7 +311,7 @@ most likely include use in the Claude app too (not checked yet).
   phone list. An older feed without `map.flow` gets the page's own role
   order; one without `recent` or `usage.limits` still works.
 - **Fields the page doesn't use** (the feed may keep sending them):
-  `status` and `latest` (only the homepage card uses them),
+  `status` and `latest` (only the homepage card uses them, see above),
   `waitingNotShown`, `fixing`, `thread`, and in `usage` the fields
   `sessions`, `tokens`, `tokensScope`, `splitLabel` and `split`.
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of

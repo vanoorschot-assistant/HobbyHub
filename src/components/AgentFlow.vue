@@ -1,5 +1,5 @@
 <template>
-  <ol class="flow-row">
+  <ol class="flow-row" :class="{ compact }">
     <template v-for="(c, i) in cards" :key="c.id">
       <li v-if="i > 0" class="connector" :class="{ fed: c.fedIn }" aria-hidden="true"><span class="spark"></span></li>
       <li class="role" :class="c.state">
@@ -22,7 +22,9 @@ import { clock } from '../agent-desk/useAgentDesk'
 
 const props = defineProps({
   map: { type: Object, required: true },
-  waiting: { type: Number, default: 0 }
+  waiting: { type: Number, default: 0 },
+  // Tighter cards and connectors, so six roles fit in the homepage card.
+  compact: { type: Boolean, default: false }
 })
 
 const cards = computed(() => flowCards(props.map, props.waiting))
@@ -30,9 +32,14 @@ const cards = computed(() => flowCards(props.map, props.waiting))
 
 <style scoped>
 .flow-row {
+  --connector-width: 1.5rem;
   display: flex;
   align-items: stretch;
   list-style: none;
+}
+
+.flow-row.compact {
+  --connector-width: 0.75rem;
 }
 
 .role {
@@ -55,8 +62,10 @@ const cards = computed(() => flowCards(props.map, props.waiting))
   justify-content: space-between;
 }
 
+/* a narrow card breaks a long name rather than sticking out of it */
 .role-head b {
   font-size: 0.88rem;
+  overflow-wrap: anywhere;
 }
 
 .role-state {
@@ -69,6 +78,16 @@ const cards = computed(() => flowCards(props.map, props.waiting))
 .role-since {
   font-size: 0.66rem;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.compact .role {
+  padding: 0.6rem 0.5rem;
+  background: var(--terminal-bg);
+}
+
+.compact .role-head b {
+  font-size: 0.75rem;
 }
 
 .role-doing {
@@ -110,7 +129,7 @@ const cards = computed(() => flowCards(props.map, props.waiting))
 
 .connector {
   position: relative;
-  flex: 0 0 1.5rem;
+  flex: 0 0 var(--connector-width);
   align-self: center;
   height: 1px;
   background: var(--line);
@@ -143,7 +162,7 @@ const cards = computed(() => flowCards(props.map, props.waiting))
     transform: translateX(-8px);
   }
   to {
-    transform: translateX(1.5rem);
+    transform: translateX(var(--connector-width));
   }
 }
 

@@ -13,12 +13,10 @@
         </span>
       </div>
 
-      <div class="agent-stats">
-        <div v-for="s in stats" :key="s.label" class="agent-stat">
-          <span class="stat-value" :class="{ 'is-waiting': s.waiting }">{{ s.value }}</span>
-          <span class="stat-label">{{ s.label }}</span>
-        </div>
-      </div>
+      <!-- The flow as on the desk; on a phone the one-line-per-role list instead.
+           No usage numbers here: they are not for public view. -->
+      <AgentFlow class="card-flow" :map="feed.map" :waiting="feed.stats.waiting" compact />
+      <AgentRoleList class="card-roles" :map="feed.map" :waiting="feed.stats.waiting" />
 
       <div class="agent-card-foot">
         <span class="latest">
@@ -33,20 +31,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { ago, percent, useAgentDesk } from '../agent-desk/useAgentDesk'
+import AgentFlow from './AgentFlow.vue'
+import AgentRoleList from './AgentRoleList.vue'
+import { ago, useAgentDesk } from '../agent-desk/useAgentDesk'
 
 const { feed, state } = useAgentDesk()
-
-const stats = computed(() => {
-  const s = feed.value.stats
-  return [
-    { value: s.tasksDone7d, label: 'tasks done · 7 days' },
-    { value: s.prsMerged7d, label: 'PRs merged · 7 days' },
-    { value: s.waiting, label: 'waiting on Sebastiaan', waiting: s.waiting > 0 },
-    { value: percent(s.uptime30d), label: 'server uptime · 30 days' }
-  ]
-})
 </script>
 
 <style scoped>
@@ -133,36 +122,15 @@ h2 {
   animation: pulse 2s ease-in-out infinite;
 }
 
-.agent-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
+/* Under .agent-card, so these win over the components' own root styles
+   (`.flow-row` is display: flex) whatever order the stylesheets load in. */
+.agent-card .card-flow {
   margin-top: 1.25rem;
 }
 
-.agent-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.85rem 1rem;
-  background: var(--terminal-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-
-.agent-stat .stat-value {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--text-strong);
-}
-
-.agent-stat .stat-value.is-waiting {
-  color: var(--waiting);
-}
-
-.agent-stat .stat-label {
-  font-size: 0.68rem;
-  color: var(--text-muted);
+.agent-card .card-roles {
+  display: none;
+  margin-top: 1.25rem;
 }
 
 .agent-card-foot {
@@ -213,9 +181,14 @@ h2 {
   }
 }
 
-@media (max-width: 640px) {
-  .agent-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* phone: the same breakpoint as the desk */
+@media (max-width: 760px) {
+  .agent-card .card-flow {
+    display: none;
+  }
+
+  .agent-card .card-roles {
+    display: block;
   }
 }
 
