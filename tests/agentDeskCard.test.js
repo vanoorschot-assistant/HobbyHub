@@ -79,7 +79,7 @@ describe('the homepage card', () => {
     const html = await render(feed)
     expect(html).toContain('class="phone-roles card-roles"')
     expect(count(html, ' role-line"')).toBe(feed.map.agents.length)
-    expect(html).toContain('No news since the desk restarted')
+    expect(html).toContain('No news')
   })
 
   it('still draws the flow from an older feed without map.flow', async () => {

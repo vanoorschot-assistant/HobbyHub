@@ -47,7 +47,11 @@ describe('helpers', () => {
     expect(fitTitle(undefined)).toBe('')
   })
   it('gives a map tile a short status label', () => {
+    // the feed's new text, and its old one until the feed is deployed
+    expect(shortStatus('No news')).toBe('no news yet')
     expect(shortStatus('No news since the desk restarted')).toBe('no news yet')
+    // only those two: another status that starts the same is shown as it is
+    expect(shortStatus('No newsletter')).toBe('No newsletter')
     expect(shortStatus('No sign of life for 35 min')).toBe('no sign 35 min')
     expect(shortStatus('queued: your comment on HobbyHub#901 (01:07), starts at the next doorbell run')).toBe('queued')
     expect(shortStatus('Last run failed')).toBe('last run failed')
@@ -145,10 +149,10 @@ describe('layoutMap, live', () => {
     expect(agent(layoutMap(busy.map), 'security-officer').label).toBe('Security')
   })
 
-  it('keeps the short label on the tile and the full sentence beside it', () => {
+  it('keeps the short label on the tile and the full status beside it', () => {
     const secretary = agent(layoutMap(quiet.map), 'assistant')
     expect(secretary.status).toBe('no news yet')
-    expect(secretary.fullStatus).toBe('No news since the desk restarted')
+    expect(secretary.fullStatus).toBe('No news')
   })
 
   it('shows Sebastiaan amber only when something waits', () => {

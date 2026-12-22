@@ -7,8 +7,10 @@
           <span class="live-pill" :class="{ live: pill.live }">
             <span class="status-dot" aria-hidden="true"></span>{{ pill.text }}
           </span>
-          <!-- Not a router-link: another container serves /docs/, and only on ops.sebaslive.xyz -->
-          <a v-if="owner" href="/docs/" class="docs-button">
+          <!-- Not a router-link: another container serves the docs. The owner's /docs/ is the private
+               system docs, only on ops.sebaslive.xyz; the public address is absolute, because this
+               page is also served there. -->
+          <a :href="owner ? '/docs/' : 'https://sebaslive.xyz/docs/'" class="docs-button">
             <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>System docs
           </a>
           <span v-if="owner" class="owner-pill">
@@ -118,10 +120,6 @@
         <template v-if="owner">Full feed, served only on ops.sebaslive.xyz behind Cloudflare Access.</template>
         <template v-else>Private repos, task content and server details are hidden on this public page.</template>
         Updated {{ ago(feed.generatedAt) }}.
-      </p>
-      <!-- Absolute: this page is also served on ops.sebaslive.xyz, where /docs/ is the private system docs -->
-      <p v-if="!owner" class="footnote">
-        <a href="https://sebaslive.xyz/docs/" class="tech-docs-link">How the factory works: technical docs</a>
       </p>
     </template>
   </div>
@@ -698,28 +696,6 @@ function shortDate(iso) {
   margin-top: 2.5rem;
   font-size: 0.68rem;
   color: var(--text-subtle);
-}
-
-.footnote + .footnote {
-  margin-top: 0.5rem;
-}
-
-.tech-docs-link {
-  color: var(--accent-3);
-}
-
-.tech-docs-link:hover,
-.tech-docs-link:focus-visible {
-  color: var(--accent);
-}
-
-/* large enough to tap */
-@media (pointer: coarse) {
-  .tech-docs-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
 }
 
 .sr-only {

@@ -19,9 +19,9 @@ function sceneAgents(scene, at) {
       agents: [
         { id: 'pa', name: 'PA', note: 'Claude app', side: 'left', state: 'idle', since: at(300), status: 'idle 5 h', star: true },
         { id: 'reviewer', name: 'Reviewer', note: 'subagent', side: 'left', state: 'stale', since: at(4), status: 'No sign of life for 24 min' },
-        { id: 'security-officer', name: 'Security officer', note: 'subagent', side: 'left', state: 'idle', since: null, status: 'No news since the desk restarted' },
+        { id: 'security-officer', name: 'Security officer', note: 'subagent', side: 'left', state: 'idle', since: null, status: 'No news' },
         { id: 'me', name: 'Sebastiaan', side: 'left', state: 'waiting', since: null, status: '0 waiting' },
-        { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'idle', since: null, status: 'No news since the desk restarted', star: true },
+        { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'idle', since: null, status: 'No news', star: true },
         { id: 'builder', name: 'Builder', note: 'CI runner', side: 'right', state: 'working', since: at(1), status: 'testing' },
         { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'idle', since: at(45), status: 'idle 45 min' }
       ],

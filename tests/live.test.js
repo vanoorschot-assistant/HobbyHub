@@ -56,7 +56,7 @@ describe('flowCards', () => {
     const byId = Object.fromEntries(flowCards(quiet.map, quiet.stats.waiting).map((c) => [c.id, c]))
     expect(byId.me.state).toBe('idle')
     expect(byId.reviewer).toMatchObject({ state: 'stale', label: 'STALE?', fedIn: false, doing: 'No sign of life for 24 min' })
-    expect(byId.assistant.doing).toBe('No news since the desk restarted')
+    expect(byId.assistant.doing).toBe('No news')
     expect(byId.builder.fedIn).toBe(true)
   })
 

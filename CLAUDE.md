@@ -15,11 +15,11 @@ Landing page / portal for all personal hobby projects at **sebaslive.xyz**.
 The agent desk reads `/api/agent-desk/feed.json` for the first paint, then
 the live stream `/api/agent-desk/stream`. Format and rules:
 `docs/agent-desk-feed.md`. Never filter private data in the page: the server
-sends the public or the full feed. With the full feed the page also shows a
-"System docs" button to `/docs/`. Those docs are not in this repo: a separate
-container serves them, only on ops.sebaslive.xyz. With the public feed the
-page links to the public technical docs at `https://sebaslive.xyz/docs/`
-instead; those are not in this repo either.
+sends the public or the full feed. The page shows one "System docs" button:
+with the full feed to `/docs/`, docs that are not in this repo (a separate
+container serves them, only on ops.sebaslive.xyz); with the public feed to
+the public technical docs at `https://sebaslive.xyz/docs/`, not in this repo
+either.
 
 ## Deployment
 - A push to `master` builds the image on GitHub's runners

@@ -35,7 +35,9 @@ export const AGENT_STATUS_CHARS = 16
 // The feed's longer status sentences, as short labels for a map tile; the
 // full sentence goes in the tile's tooltip, the flow and the phone list.
 const SHORT_STATUSES = [
-  [/^No news since the desk restarted/, () => 'no news yet'],
+  // The feed says "No news"; before the change it said "No news since the
+  // desk restarted". Both, so the map is right before and after a deploy.
+  [/^No news( since the desk restarted)?$/, () => 'no news yet'],
   [/^No sign of life for (.+)$/, (m) => `no sign ${m[1]}`],
   [/^queued:/, () => 'queued'],
   [/^Last run failed/, () => 'last run failed'],
