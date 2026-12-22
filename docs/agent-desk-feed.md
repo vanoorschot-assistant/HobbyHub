@@ -261,6 +261,10 @@ most likely include use in the Claude app too (not checked yet).
   7. Activity (`activity`) and tokens per day (`usage.days`) side by side;
      the tokens say "agent VM only" and that chats in the Claude app and
      sessions on the PC are not counted.
+  8. A footnote: which feed this is and when it was made. With the public
+     feed, below it a link to the public technical docs,
+     `https://sebaslive.xyz/docs/` (absolute, because on ops.sebaslive.xyz
+     `/docs/` is the private system docs).
 - **Drawing next steps safely:** `title` and `meta` may quote text by
   strangers (an issue title, a comment's first line), so they are drawn as
   text, never as HTML (`{{ }}`, not `v-html`). A row gets a button only for

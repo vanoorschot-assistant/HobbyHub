@@ -17,7 +17,9 @@ the live stream `/api/agent-desk/stream`. Format and rules:
 `docs/agent-desk-feed.md`. Never filter private data in the page: the server
 sends the public or the full feed. With the full feed the page also shows a
 "System docs" button to `/docs/`. Those docs are not in this repo: a separate
-container serves them, only on ops.sebaslive.xyz.
+container serves them, only on ops.sebaslive.xyz. With the public feed the
+page links to the public technical docs at `https://sebaslive.xyz/docs/`
+instead; those are not in this repo either.
 
 ## Deployment
 - A push to `master` builds the image on GitHub's runners
