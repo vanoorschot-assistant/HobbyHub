@@ -96,7 +96,7 @@
           <span class="cursor" aria-hidden="true"></span>
         </section>
 
-        <section class="panel tokens">
+        <section v-if="days" class="panel tokens">
           <h2 class="legend">TOKENS PER DAY</h2>
           <p class="scope">agent VM only · last {{ days.length }} days</p>
           <p class="muted small">Chats in the Claude app and sessions on the PC are not counted.</p>
@@ -142,11 +142,14 @@ const { feed, state, connection } = useAgentDesk()
 const owner = computed(() => feed.value?.viewer === 'owner')
 const pill = computed(() => livePill(connection.value))
 const now = useNow()
-// The server decides: the public feed has no `limits`, so no line is drawn.
+// The server decides: the public feed has no `usage` (so no limits line and no
+// tokens panel are drawn); only the owner feed sends it.
+const usage = computed(() => feed.value?.usage ?? null)
 // Checked again every minute, so a limit past its reset goes without a new feed.
-const limits = computed(() => (feed.value ? limitLine(feed.value.usage.limits, now.value) : null))
+const limits = computed(() => (usage.value ? limitLine(usage.value.limits, now.value) : null))
 const steps = computed(() => nextStepRows(feed.value.waiting))
-const days = computed(() => feed.value.usage.days ?? [])
+// null leaves the tokens panel out.
+const days = computed(() => (usage.value ? (usage.value.days ?? []) : null))
 
 const stats = computed(() => {
   const s = feed.value.stats
@@ -159,7 +162,7 @@ const stats = computed(() => {
   ]
 })
 
-const maxTokens = computed(() => Math.max(1, ...days.value.map((d) => d.tokens)))
+const maxTokens = computed(() => Math.max(1, ...(days.value ?? []).map((d) => d.tokens)))
 
 function stepMeta(step) {
   return [step.meta, step.at && ago(step.at)].filter(Boolean).join(' · ')

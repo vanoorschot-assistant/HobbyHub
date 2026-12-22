@@ -1,7 +1,7 @@
 // Sample feed for development only (see useAgentDesk.js). It follows the feed
 // format in docs/agent-desk-feed.md, with only the fields the desk uses. In
 // dev, on /agents:
-// - ?viewer=owner: the full feed on ops.sebaslive.xyz (next steps, limits);
+// - ?viewer=owner: the full feed on ops.sebaslive.xyz (next steps, usage and limits);
 // - ?scene=quiet: the other states (nothing waiting, a stale reviewer, the
 //   builder testing, a Secretary with no news, both plan limits unknown, no
 //   recent events);
@@ -185,10 +185,8 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
       { at: at(700), role: 'server', who: priv('Proxmox', 'server'), text: priv('vzdump of all VMs · ok · 4 m 12 s', 'VM backups done') }
     ],
 
-    usage: {
-      days,
-      ...(owner ? { limits: sceneLimits(scene, at) } : {})
-    },
+    // Owner feed only, as the server does: usage numbers are not for public view.
+    ...(owner ? { usage: { days, limits: sceneLimits(scene, at) } } : {}),
 
     health: [
       { name: priv('VM 102 web', 'web'), ok: true, text: priv('up · last ping 2 min ago', 'running') },
