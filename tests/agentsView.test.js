@@ -212,6 +212,28 @@ describe('your next step', () => {
     expect(html).not.toContain('http://example.com')
   })
 
+  it('draws "Look first" before the step\'s own button, opened without a referrer', async () => {
+    const look = 'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/123456/artifacts/7890'
+    const pr = 'https://github.com/vanoorschot-dev/HobbyHub/pull/901'
+    const step = { kind: 'step', title: 'Merge it', meta: 'meta', at: inMinutes(-10), url: pr, action: 'Open' }
+    const html = await render(ownerWith({ waiting: [{ ...step, lookFirst: look }] }))
+    expect(html).toContain(`<a href="${look}" class="step-action look" target="_blank" rel="noopener noreferrer">Look first</a>`)
+    expect(html.indexOf(look)).toBeLessThan(html.indexOf(`href="${pr}"`))
+    expect(withClasses(html, 'step-action')).toBe(2)
+  })
+
+  it('draws no "Look first" for a link of another form, also when the feed sends one', async () => {
+    const step = { kind: 'step', title: 'Merge it', meta: 'meta', at: inMinutes(-10), url: null, action: null }
+    const html = await render(ownerWith({ waiting: [{ ...step, lookFirst: 'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/1/artifacts/2?x=1' }] }))
+    expect(html).not.toContain('Look first')
+    expect(withClasses(html, 'step-actions')).toBe(0)
+  })
+
+  it('has a step with a "Look first" picture in the owner sample data, none in the public one', async () => {
+    expect(await render(mockFeed('owner'))).toContain('>Look first</a>')
+    expect(await render(mockFeed('public'))).not.toContain('Look first')
+  })
+
   it('draws title and meta as text, never as HTML', async () => {
     const html = await render(
       ownerWith({ waiting: [{ kind: 'answer', title: '<img src=x onerror=alert(1)>', meta: '<b>bold</b>', at: null, url: null, action: null }] })

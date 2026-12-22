@@ -28,22 +28,34 @@ export function safeLink(url) {
   return LINK_OWNERS.includes(owner?.toLowerCase()) ? url : null
 }
 
+// The picture of a page change to look at before merging (`lookFirst`): an
+// artifact of a HobbyHub workflow run, only in exactly this form, as the
+// feed service checks it too. Digits only, so no query, anchor, "." or ".."
+// segment and nothing the browser would rewrite to another address.
+const LOOK_FIRST_LINK = /^https:\/\/github\.com\/vanoorschot-dev\/HobbyHub\/actions\/runs\/\d+\/artifacts\/\d+$/
+
+export function lookFirstLink(url) {
+  return typeof url === 'string' && LOOK_FIRST_LINK.test(url) ? url : null
+}
+
 // One row per feed item with a title. `kind` is kept only when the page knows
 // it (it styles `drag`, a suggestion, quieter); `button` is null without a
-// safe link.
+// safe link, `look` (the second button) without a good `lookFirst` link.
 export function nextStepRows(waiting) {
   if (!Array.isArray(waiting)) return []
   return waiting
     .filter((w) => typeof w?.title === 'string')
     .map((w, i) => {
       const url = safeLink(w.url)
+      const look = lookFirstLink(w.lookFirst)
       return {
         key: `${i}|${w.title}`,
         kind: KINDS.includes(w.kind) ? w.kind : 'other',
         title: w.title,
         meta: typeof w.meta === 'string' ? w.meta : '',
         at: w.at ?? null,
-        button: url ? { url, label: w.action || 'Open' } : null
+        button: url ? { url, label: w.action || 'Open' } : null,
+        look: look ? { url: look, label: 'Look first' } : null
       }
     })
 }

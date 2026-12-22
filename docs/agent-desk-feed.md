@@ -224,6 +224,12 @@ link the desk made up.
     unknown (not on the newest page of the item's events), no report counts
     and the row stays, as a report may be from an earlier install.
 
+  Only the start counts: any report that starts with `Installed` ends the
+  row, whatever it says further on (`Installed, but step 3 failed` too). A
+  report of a failed install starts with something else, such as
+  `Install failed`. The row comes back when `needs-install` is set again
+  (taken off and put back): the label is then newer than the report.
+
   The report is only seen among the comments the desk reads: the newest
   page (up to 100) of those from the last 30 days. A report outside that
   leaves the row until the Secretary takes the label off. The desk reads
@@ -433,7 +439,9 @@ most likely include use in the Claude app too (not checked yet).
   2. Server: one small block per `health` item, on one line.
   3. "Your next step" (owner feed, only when `waiting` has rows): per row
      `title`, then `meta` and how long it waits (`at`), and a button with
-     `action` to `url`. `kind` only styles the row (`drag` is quieter).
+     `action` to `url`. A row with `lookFirst` gets a quieter "Look first"
+     button before that one. `kind` only styles the row (`drag` is
+     quieter).
   4. The overview map (`map`), without a heading.
   5. The flow (`map.flow` with `map.agents`): one card per role, without a
      visible heading (screen readers get the name "The flow").
@@ -455,7 +463,11 @@ most likely include use in the Claude app too (not checked yet).
   case. That covers every link the feed sends: the pull request, the
   compare link, the comment or item, the runbook step and the board. A
   `null` link or any other gets no button; the link itself is used as
-  written, query included.
+  written, query included. The "Look first" button is stricter
+  (`lookFirstLink` in the same file): only a link that is exactly
+  `https://github.com/vanoorschot-dev/HobbyHub/actions/runs/<digits>/artifacts/<digits>`,
+  the same form the service checks; anything else gives no second button.
+  Both buttons open in a new tab with `rel="noopener noreferrer"`.
 - **Phone** (up to 760 px wide): server blocks and number tiles two by two;
   the map is replaced by a list with one line per role (the flow's roles,
   then the others, such as the PA) and its full `status`; the flow is left
@@ -486,7 +498,8 @@ most likely include use in the Claude app too (not checked yet).
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
   the server; the mock has only the fields the desk uses. On `/agents`:
   `?viewer=owner` shows the full feed (next steps of each kind, one without
-  a link, tokens per day and the limits; the public mock has no `usage`),
+  a link, a step with a "Look first" picture, tokens per day and the
+  limits; the public mock has no `usage`),
   `?scene=quiet` the other states (nothing
   waiting, a stale reviewer, the builder testing, no news from the
   Secretary, both limits unknown, no recent events), `?live=0` the grey

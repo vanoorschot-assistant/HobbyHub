@@ -60,7 +60,10 @@
             <div class="step-title">{{ s.title }}</div>
             <div class="step-meta">{{ stepMeta(s) }}</div>
           </div>
-          <a v-if="s.button" :href="s.button.url" class="step-action" target="_blank" rel="noopener noreferrer">{{ s.button.label }}</a>
+          <div v-if="s.button || s.look" class="step-actions">
+            <a v-if="s.look" :href="s.look.url" class="step-action look" target="_blank" rel="noopener noreferrer">{{ s.look.label }}</a>
+            <a v-if="s.button" :href="s.button.url" class="step-action" target="_blank" rel="noopener noreferrer">{{ s.button.label }}</a>
+          </div>
         </div>
       </section>
 
@@ -517,6 +520,14 @@ function shortDate(iso) {
   overflow-wrap: anywhere;
 }
 
+/* the step's own button, with "Look first" before it when there is a picture */
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .step-action {
   flex: 0 0 6.5rem;
   min-height: 44px;
@@ -534,6 +545,11 @@ function shortDate(iso) {
 .step-action:hover,
 .step-action:focus-visible {
   background: #2a2210;
+}
+
+/* looking is not the step itself: quieter than the step's own button */
+.step-action.look {
+  border-color: var(--waiting-line);
 }
 
 /* a card to drag is a suggestion: it doesn't count as waiting */

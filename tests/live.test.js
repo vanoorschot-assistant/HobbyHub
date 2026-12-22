@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LIMIT_WARN_PCT, limitLevel, limitLine } from '../src/agent-desk/limits'
 import { displayName, flowCards, liveState, roleLines, workerRepoName } from '../src/agent-desk/live'
 import { mockFeed } from '../src/agent-desk/mock'
-import { nextStepRows, safeLink } from '../src/agent-desk/nextSteps'
+import { lookFirstLink, nextStepRows, safeLink } from '../src/agent-desk/nextSteps'
 
 describe('liveState', () => {
   it('keeps the states the page knows', () => {
@@ -183,6 +183,42 @@ describe('next steps', () => {
     ])
     expect(rows.map((r) => r.button)).toEqual([{ url: 'https://github.com/vanoorschot-dev/x', label: 'Merge' }, null, null])
     expect(rows.map((r) => r.kind)).toEqual(['merge', 'install', 'answer'])
+  })
+
+  const LOOK = 'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/123456/artifacts/7890'
+
+  it('takes a "Look first" picture only as a HobbyHub run artifact, exactly in that form', () => {
+    expect(lookFirstLink(LOOK)).toBe(LOOK)
+    for (const url of [
+      null,
+      undefined,
+      '',
+      'https://github.com/vanoorschot-dev/agent-desk/actions/runs/123456/artifacts/7890',
+      'https://github.com/vanoorschot-dev/hobbyhub/actions/runs/123456/artifacts/7890',
+      'https://github.com/someoneelse/HobbyHub/actions/runs/123456/artifacts/7890',
+      `${LOOK}?download=1`,
+      `${LOOK}#top`,
+      `${LOOK}/`,
+      'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/123456/artifacts/../../../../someoneelse/x',
+      'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/123456/../artifacts/7890',
+      'https://github.com/vanoorschot-dev/HobbyHub/actions/runs/123456/artifacts/%2e%2e',
+      'https://github.com/vanoorschot-dev/HobbyHub/pull/901',
+      LOOK.replace('https:', 'http:'),
+      LOOK.replace('github.com', 'github.com.evil.example'),
+      LOOK.replace('github.com', 'user@github.com'),
+      ` ${LOOK}`,
+      `${LOOK} and more`,
+      'javascript:alert(1)'
+    ]) {
+      expect(lookFirstLink(url), String(url)).toBeNull()
+    }
+  })
+
+  it('gives a row its "Look first" button only for a good picture link', () => {
+    const step = { kind: 'step', title: 'Merge it', meta: 'm', at: 'T', url: 'https://github.com/vanoorschot-dev/HobbyHub/pull/901', action: 'Open' }
+    const rows = nextStepRows([{ ...step, lookFirst: LOOK }, { ...step, lookFirst: `${LOOK}?x=1` }, step])
+    expect(rows.map((r) => r.look)).toEqual([{ url: LOOK, label: 'Look first' }, null, null])
+    expect(rows.map((r) => r.button.label)).toEqual(['Open', 'Open', 'Open'])
   })
 
   it('handles a missing list, rows without a title and unknown kinds', () => {
