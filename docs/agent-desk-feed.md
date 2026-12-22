@@ -215,12 +215,12 @@ the service.
 
 ### Usage
 
-Usage numbers are not for public view: `usage` (tokens and sessions per
-day, and the plan limits in it) is in the owner feed only. The public feed,
-the public stream and the starting feed leave the whole field out, so no
-token count, session count per day or limit ever reaches a visitor's
-browser. The sessions count in `map.pillar.sessions` is not usage: it shows
-activity on the map and stays in both feeds.
+Usage numbers are not for public view: `usage` (tokens per day, the 14-day
+session and token totals, and the plan limits) is in the owner feed only.
+The public feed, the public stream and the starting feed leave the whole
+field out, so no token count, 14-day session total or limit ever reaches a
+visitor's browser. The sessions count in `map.pillar.sessions` is not
+usage: it shows activity on the map and stays in both feeds.
 
 ### Plan limits
 
@@ -263,10 +263,10 @@ most likely include use in the Claude app too (not checked yet).
      rounded number). A window that is `null`, has no number, or whose
      `resetsAt` is missing or already past is unknown and gets no bar; with
      both unknown, or no `limits` or `usage` at all (the public feed), the
-     whole line is left out. This is checked when a feed arrives and again every minute
-     (`src/agent-desk/now.js`), so a passed reset also counts in a quiet
-     hour. The page doesn't decide anything else about privacy: what it
-     gets, it draws.
+     whole line is left out. This is checked when a feed arrives and again
+     every minute (`src/agent-desk/now.js`), so a passed reset also counts
+     in a quiet hour. The page doesn't decide anything else about privacy:
+     what it gets, it draws.
   2. Server: one small block per `health` item, on one line.
   3. "Your next step" (owner feed, only when `waiting` has rows): per row
      `title`, then `meta` and how long it waits (`at`), and a button with

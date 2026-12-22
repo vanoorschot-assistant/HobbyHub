@@ -162,7 +162,7 @@ const stats = computed(() => {
   ]
 })
 
-const maxTokens = computed(() => Math.max(1, ...days.value.map((d) => d.tokens)))
+const maxTokens = computed(() => Math.max(1, ...(days.value ?? []).map((d) => d.tokens)))
 
 function stepMeta(step) {
   return [step.meta, step.at && ago(step.at)].filter(Boolean).join(' · ')
