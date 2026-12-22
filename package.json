@@ -15,6 +15,7 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
     "@vitest/coverage-v8": "^3.2.7",
+    "playwright": "^1.66.1",
     "vite": "^5.0.0",
     "vitest": "^3.2.7"
   }
