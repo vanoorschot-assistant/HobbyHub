@@ -72,7 +72,32 @@ export function sheetHtml(shots) {
   )
 }
 
-async function shoot(browser, baseUrl, shot) {
+// The picture must show this pull request's own page, so the pages may load
+// only from the local preview. The one exception is Google Fonts, which
+// index.html loads (the text font and the icon font, which shape the
+// layout): its CSS host and its font file host, nothing else there.
+const FONT_ORIGINS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']
+
+export function allowedRequest(url, baseUrl) {
+  if (!URL.canParse(url)) return false
+  const { origin } = new URL(url)
+  return origin === new URL(baseUrl).origin || FONT_ORIGINS.includes(origin)
+}
+
+// Lets only allowedRequest through and blocks the rest. Returns the list of
+// blocked addresses, which fills up while the page loads.
+export async function guardRequests(context, baseUrl) {
+  const blocked = []
+  await context.route('**/*', (route) => {
+    const url = route.request().url()
+    if (allowedRequest(url, baseUrl)) return route.continue()
+    blocked.push(url)
+    return route.abort('blockedbyclient')
+  })
+  return blocked
+}
+
+export async function shoot(browser, baseUrl, shot) {
   const context = await browser.newContext({
     viewport: { width: shot.width, height: shot.height },
     // The pages animate unless reduced motion is asked for; this gives the
@@ -80,11 +105,14 @@ async function shoot(browser, baseUrl, shot) {
     reducedMotion: 'reduce'
   })
   try {
+    const blocked = await guardRequests(context, baseUrl)
     const page = await context.newPage()
     const response = await page.goto(new URL(shot.path, baseUrl).href, { waitUntil: 'networkidle' })
     if (!response?.ok()) throw new Error(`${shot.path} answered ${response?.status() ?? 'nothing'}`)
     await page.evaluate(() => document.fonts.ready)
-    return { ...shot, png: await page.screenshot({ fullPage: true }) }
+    const png = await page.screenshot({ fullPage: true })
+    if (blocked.length) throw new Error(`${shot.path} tried to load from outside the preview: ${blocked.join(', ')}`)
+    return { ...shot, png }
   } finally {
     await context.close()
   }

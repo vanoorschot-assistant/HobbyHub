@@ -36,7 +36,10 @@ works for someone logged in to GitHub.
 
 The workflow runs the pull request's own code, so it gets no secrets and a
 read-only token, and runs only on GitHub's runners. The picture shows the
-sample data, never live data.
+sample data, never live data. While the pictures are taken, the pages may
+load only from the local preview and from Google Fonts (`fonts.googleapis.com`
+and `fonts.gstatic.com`, which `index.html` uses); anything else is blocked
+and the run fails, naming what was blocked.
 
 To make the picture yourself (Chromium from Playwright needed once):
 
