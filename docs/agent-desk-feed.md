@@ -486,9 +486,9 @@ most likely include use in the Claude app too (not checked yet).
   then the others, such as the PA) and its full `status`, with the owner
   feed's `held` lines directly under the Secretary's line, as in the flow;
   the flow is left out, as that list shows the same. The owner label and
-  the reset times are left out of the header. Links that act as buttons
-  are at least 44 px high on a touch screen, and nothing moves when the
-  visitor asks for reduced motion.
+  the reset times are left out of the header. Links that act as buttons,
+  and the links of `held` lines, are at least 44 px high on a touch
+  screen, and nothing moves when the visitor asks for reduced motion.
 - **What the page adds itself** (layout only, no data): the Secretary is the
   agent with id `assistant`, and `security-officer` is called "Security";
   Sebastiaan glows amber only while `stats.waiting` is above 0; an empty

@@ -361,4 +361,11 @@ describe('motion and touch', () => {
     expect(css).toMatch(/\.step-action \{[^}]*min-height: 44px/)
     expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.docs-button \{\s*min-height: 44px/)
   })
+
+  it('makes a held line\'s link at least 44 px high on a touch screen only', () => {
+    const css = readFileSync(new URL('../src/components/AgentHeldList.vue', import.meta.url), 'utf8')
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*a\.held-text \{[^}]*min-height: 44px/)
+    const outside = css.replace(/@media \(pointer: coarse\) \{[\s\S]*?\}\s*\}/, '')
+    expect(outside).not.toContain('min-height')
+  })
 })

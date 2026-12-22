@@ -1,6 +1,7 @@
-// The rows of "Your next step" (feed `waiting`, owner feed only; see
-// docs/agent-desk-feed.md). `title` and `meta` may quote strangers' text, so
-// the page draws them as text only, never as HTML.
+// The rows of "Your next step" (feed `waiting`) and the Secretary's held
+// lines (feed `held`), both owner feed only; see docs/agent-desk-feed.md.
+// Their texts may quote strangers' text, so the page draws them as text
+// only, never as HTML, and links only what safeLink accepts.
 
 const KINDS = ['merge', 'open', 'answer', 'install', 'drag']
 

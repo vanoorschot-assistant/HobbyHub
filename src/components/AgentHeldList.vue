@@ -68,6 +68,15 @@ a.held-text:focus-visible {
   color: var(--accent-3);
 }
 
+/* small text, but large enough to tap; unchanged with a mouse */
+@media (pointer: coarse) {
+  a.held-text {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .held-wait {
   font-size: 0.6rem;
   color: var(--text-subtle);
