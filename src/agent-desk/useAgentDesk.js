@@ -23,7 +23,8 @@ export async function fetchFeed(fetchImpl = globalThis.fetch) {
 
 export function parseFeed(data) {
   if (data?.version !== 1) throw new Error('unknown feed version')
-  for (const key of ['status', 'stats', 'map', 'activity', 'usage', 'health']) {
+  // No `usage` here: only the owner feed has it, usage numbers are not for public view.
+  for (const key of ['status', 'stats', 'map', 'activity', 'health']) {
     if (!data[key]) throw new Error(`feed is missing ${key}`)
   }
   return data

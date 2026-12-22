@@ -76,7 +76,7 @@ describe('the page, top to bottom', () => {
   })
 
   it('says what the token numbers count', async () => {
-    const html = await render(mockFeed('public'))
+    const html = await render(mockFeed('owner'))
     expect(html).toContain('agent VM only')
     expect(html).toContain('Chats in the Claude app and sessions on the PC are not counted.')
   })
@@ -99,6 +99,23 @@ describe('the public view', () => {
     expect(html).toContain('aria-label="The flow"')
   })
 
+  it('draws no usage numbers: the feed has no usage, so no tokens panel and no limits', async () => {
+    const feed = mockFeed('public')
+    expect(feed).not.toHaveProperty('usage')
+    const html = await render(feed)
+    expect(html).toContain('ACTIVITY')
+    expect(html).not.toContain('TOKENS PER DAY')
+    expect(html).not.toContain('class="panel tokens"')
+    expect(html).not.toMatch(/tokens/i)
+    expect(html).not.toContain('class="limits"')
+  })
+
+  it('keeps the sessions count in the middle of the flow', async () => {
+    const feed = mockFeed('public')
+    const html = await render({ ...feed, map: { ...feed.map, pillar: { ...feed.map.pillar, sessions: 4321 } } })
+    expect(html).toContain('4321 sessions')
+  })
+
   it('links to the public technical docs on sebaslive.xyz', async () => {
     const html = await render(mockFeed('public'))
     expect(html).toContain('<a href="https://sebaslive.xyz/docs/" class="tech-docs-link">How the factory works: technical docs</a>')
@@ -108,6 +125,16 @@ describe('the public view', () => {
     const html = await render(mockFeed('owner'))
     expect(html).not.toContain('technical docs')
     expect(html).toContain('System docs')
+  })
+})
+
+describe('the owner view', () => {
+  it('draws the tokens per day, one bar per day, and the limits line', async () => {
+    const feed = mockFeed('owner')
+    const html = await render(feed)
+    expect(html).toContain('TOKENS PER DAY')
+    expect(withClasses(html, 'bar')).toBe(feed.usage.days.length)
+    expect(count(html, 'class="limit-name"')).toBe(2)
   })
 })
 

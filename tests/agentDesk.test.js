@@ -38,6 +38,10 @@ describe('parseFeed', () => {
     expect(parseFeed(mockFeed('public')).viewer).toBe('public')
     expect(parseFeed(mockFeed('owner')).viewer).toBe('owner')
   })
+  it('accepts a feed without usage, as the public feed is', () => {
+    const { usage: _usage, ...rest } = mockFeed('owner')
+    expect(parseFeed(rest)).toBe(rest)
+  })
   it('refuses another version', () => {
     expect(() => parseFeed({ ...mockFeed(), version: 2 })).toThrow('unknown feed version')
     expect(() => parseFeed(null)).toThrow()
@@ -81,10 +85,12 @@ describe('mock feed', () => {
     }
     expect(mockFeed('owner', 'quiet').waiting).toEqual([])
   })
-  it('sends the plan limits in the owner feed only, as the server does', () => {
+  it('sends usage, with the plan limits, in the owner feed only, as the server does', () => {
     for (const scene of ['busy', 'quiet']) {
-      expect(mockFeed('owner', scene).usage.limits).toHaveProperty('asOf')
-      expect(mockFeed('public', scene).usage).not.toHaveProperty('limits')
+      const { usage } = mockFeed('owner', scene)
+      expect(usage.days.length).toBeGreaterThan(0)
+      expect(usage.limits).toHaveProperty('asOf')
+      expect(mockFeed('public', scene)).not.toHaveProperty('usage')
     }
   })
   it('shows them in the owner feed', () => {
@@ -263,6 +269,16 @@ describe('the live stream', () => {
     expect(mod.deskState.connection.value).toBe('live')
     await vi.advanceTimersByTimeAsync(120_000)
     expect(fetchImpl).toHaveBeenCalledTimes(3)
+  })
+
+  it('uses a stream message without usage, as the public stream sends', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    stream().emit('feed', JSON.stringify(mockFeed('public')))
+    expect(warn).not.toHaveBeenCalled()
+    expect(mod.deskState.connection.value).toBe('live')
+    expect(mod.deskState.feed.value.viewer).toBe('public')
+    expect(mod.deskState.feed.value).not.toHaveProperty('usage')
+    warn.mockRestore()
   })
 
   it('does not let a slower feed.json answer overwrite a newer stream feed', async () => {
