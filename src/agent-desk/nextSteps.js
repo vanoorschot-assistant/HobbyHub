@@ -59,3 +59,19 @@ export function nextStepRows(waiting) {
       }
     })
 }
+
+// The Secretary's `held` lines (owner feed only): steps that would be
+// Sebastiaan's but have to wait. `text` may quote strangers' text, like a
+// next step's title, so it is drawn as text only. `url` is null without a
+// safe link, `at` without a readable time (so no "NaN days ago").
+export function heldLines(held) {
+  if (!Array.isArray(held)) return []
+  return held
+    .filter((h) => typeof h?.text === 'string')
+    .map((h, i) => ({
+      key: `${i}|${h.text}`,
+      text: h.text,
+      at: typeof h.at === 'string' && !Number.isNaN(Date.parse(h.at)) ? h.at : null,
+      url: safeLink(h.url)
+    }))
+}
