@@ -98,6 +98,17 @@ describe('the public view', () => {
     expect(html).toContain('aria-label="Overview"')
     expect(html).toContain('aria-label="The flow"')
   })
+
+  it('links to the public technical docs on sebaslive.xyz', async () => {
+    const html = await render(mockFeed('public'))
+    expect(html).toContain('<a href="https://sebaslive.xyz/docs/" class="tech-docs-link">How the factory works: technical docs</a>')
+  })
+
+  it('leaves the public docs link out for the owner, who has the system docs', async () => {
+    const html = await render(mockFeed('owner'))
+    expect(html).not.toContain('technical docs')
+    expect(html).toContain('System docs')
+  })
 })
 
 describe('the limits line', () => {
@@ -216,5 +227,6 @@ describe('motion and touch', () => {
     const css = readFileSync(new URL('../src/views/AgentsView.vue', import.meta.url), 'utf8')
     expect(css).toMatch(/\.step-action \{[^}]*min-height: 44px/)
     expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.docs-button \{\s*min-height: 44px/)
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*\.tech-docs-link \{[^}]*min-height: 44px/)
   })
 })

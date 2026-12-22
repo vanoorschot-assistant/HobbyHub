@@ -124,6 +124,10 @@
         <template v-else>Private repos, task content and server details are hidden on this public page.</template>
         Updated {{ ago(feed.generatedAt) }}.
       </p>
+      <!-- Absolute: this page is also served on ops.sebaslive.xyz, where /docs/ is the private system docs -->
+      <p v-if="!owner" class="footnote">
+        <a href="https://sebaslive.xyz/docs/" class="tech-docs-link">How the factory works: technical docs</a>
+      </p>
     </template>
   </div>
 </template>
@@ -731,6 +735,28 @@ function shortDate(iso) {
   margin-top: 2.5rem;
   font-size: 0.68rem;
   color: var(--text-subtle);
+}
+
+.footnote + .footnote {
+  margin-top: 0.5rem;
+}
+
+.tech-docs-link {
+  color: var(--accent-3);
+}
+
+.tech-docs-link:hover,
+.tech-docs-link:focus-visible {
+  color: var(--accent);
+}
+
+/* large enough to tap */
+@media (pointer: coarse) {
+  .tech-docs-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .sr-only {
