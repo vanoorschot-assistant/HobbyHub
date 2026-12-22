@@ -66,12 +66,7 @@
         <AgentMap :map="feed.map" :waiting="feed.stats.waiting" :recent="feed.recent ?? []" />
       </section>
       <!-- On a phone the map is too wide: one line per role instead. -->
-      <ul class="phone-roles" aria-label="Overview">
-        <li v-for="r in roles" :key="r.id" class="role-line" :class="r.state">
-          <b>{{ r.name }}</b>
-          <span class="role-status">{{ r.status }}</span>
-        </li>
-      </ul>
+      <AgentRoleList :map="feed.map" :waiting="feed.stats.waiting" aria-label="Overview" />
 
       <!-- Left out on a phone: the role list above says the same.
            No visible heading: the cards speak for themselves; the label names it for screen readers. -->
@@ -132,8 +127,8 @@
 import { computed } from 'vue'
 import AgentFlow from '../components/AgentFlow.vue'
 import AgentMap from '../components/AgentMap.vue'
+import AgentRoleList from '../components/AgentRoleList.vue'
 import { limitLine } from '../agent-desk/limits'
-import { roleLines } from '../agent-desk/live'
 import { nextStepRows } from '../agent-desk/nextSteps'
 import { useNow } from '../agent-desk/now'
 import { FEED_URL, ago, clock, dayClock, livePill, percent, useAgentDesk } from '../agent-desk/useAgentDesk'
@@ -147,7 +142,6 @@ const now = useNow()
 // Checked again every minute, so a limit past its reset goes without a new feed.
 const limits = computed(() => (feed.value ? limitLine(feed.value.usage.limits, now.value) : null))
 const steps = computed(() => nextStepRows(feed.value.waiting))
-const roles = computed(() => roleLines(feed.value.map, feed.value.stats.waiting))
 const days = computed(() => feed.value.usage.days ?? [])
 
 const stats = computed(() => {
@@ -554,40 +548,6 @@ function shortDate(iso) {
 .phone-roles {
   display: none;
   margin-top: 1.25rem;
-  padding: 0.25rem 1rem;
-  list-style: none;
-  background: var(--terminal-bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.role-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--border);
-  font-size: 0.75rem;
-}
-
-.role-line:first-child {
-  border-top: 0;
-}
-
-.role-status {
-  min-width: 0;
-  text-align: right;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
-}
-
-.role-line.working .role-status {
-  color: var(--accent-2);
-}
-
-.role-line.waiting .role-status,
-.role-line.stale .role-status {
-  color: var(--waiting);
 }
 
 /* stat tiles */
