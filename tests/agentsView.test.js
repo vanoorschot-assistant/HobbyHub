@@ -200,7 +200,7 @@ describe('the phone layout', () => {
 })
 
 describe('motion and touch', () => {
-  const files = ['../src/views/AgentsView.vue', '../src/components/AgentMap.vue', '../src/components/AgentFlow.vue']
+  const files = ['../src/views/AgentsView.vue', '../src/components/AgentMap.vue', '../src/components/AgentFlow.vue', '../src/components/AgentDeskCard.vue']
 
   it('stops every animation when the visitor asks for reduced motion', () => {
     for (const file of files) {
