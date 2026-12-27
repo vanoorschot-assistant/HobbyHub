@@ -76,7 +76,7 @@ describe('the homepage card', () => {
 
   it('draws the flow: one card per role, in the order of the feed', async () => {
     const html = await render(mockFeed('public'))
-    expect(roleCards(html).map((c) => c.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security', 'Builder'])
+    expect(roleCards(html).map((c) => c.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security officer', 'Platform optimizer', 'Builder'])
     expect(html).toContain('class="flow-row compact card-flow"')
     expect(roleState(html, 'Sebastiaan')).toBe('waiting')
     expect(roleState(html, 'Worker')).toBe('working')
@@ -94,7 +94,7 @@ describe('the homepage card', () => {
     const feed = mockFeed('public')
     const { flow: _flow, ...map } = feed.map
     const html = await render({ ...feed, map })
-    expect(roleCards(html).map((c) => c.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security', 'Builder'])
+    expect(roleCards(html).map((c) => c.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security officer', 'Platform optimizer', 'Builder'])
   })
 
   it('follows a new feed from the stream: a role card changes its state', async () => {

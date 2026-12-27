@@ -102,7 +102,7 @@ subagent role or the builder), otherwise `idle`. `status.text` is:
 | `id` | `state` comes from |
 |---|---|
 | `assistant` (the Secretary) | the agent events: working during a doorbell run (`doorbell_rang` until `doorbell_done`), and in any session while a subagent works. A session that only started is not work. |
-| `worker`, `reviewer`, `security-officer` | the agent events: working from their `subagent_start` until their `subagent_stop` or the end of the session. The subagent roles come from one list in the service (`src/roles.js` in agent-desk). |
+| `worker`, `reviewer`, `security-officer`, `platform-optimizer` | the agent events: working from their `subagent_start` until their `subagent_stop` or the end of the session. The subagent roles come from one list in the service (`src/roles.js` in agent-desk). |
 | `builder` | GitHub Actions runs of the private repos |
 | `pa` | the `PA status` issue (see "The PA" below): `working` until 20 minutes after the PA's last active time, then `idle`; never `stale` |
 | `me` | always `waiting`; `status` says how many items wait |
@@ -122,7 +122,7 @@ it up, the Secretary is `idle` and `status` says it is queued (see below).
 
 | When | `status` |
 |---|---|
-| working | `working`, `reviewing`, `checking security`, `testing` |
+| working | `working`, `reviewing`, `checking security`, `looking over the factory`, `testing` |
 | `stale` | `No sign of life for 35 min` (the real time since the last event; pushed again whenever the text changes: every minute, after an hour every hour) |
 | the Secretary, queued (`state` is `idle`) | owner: `queued: your comment on HobbyHub#5 (01:07), starts at the next doorbell run` (clock time in `TIME_ZONE`); public: `queued: an answer from Sebastiaan, starts at the next doorbell run` |
 | the Secretary's last doorbell run failed | `Last run failed`, until the next run starts |
@@ -375,11 +375,11 @@ link the desk made up.
 ### Recent
 
 What the agents just did, from their events: `who` is `assistant`,
-`worker`, `reviewer`, `security-officer` or `doorbell`; `text` is a short
-line such as `started working in HobbyHub`, `finished`, `run finished` or
-`run failed`. In the public feed a private repo shows as `a private repo`.
-Names and states only: no prompts, tool input or file contents ever reach
-the service.
+`worker`, `reviewer`, `security-officer`, `platform-optimizer` or
+`doorbell`; `text` is a short line such as `started working in HobbyHub`,
+`started a round`, `finished`, `run finished` or `run failed`. In the
+public feed a private repo shows as `a private repo`. Names and states
+only: no prompts, tool input or file contents ever reach the service.
 
 ### Usage
 
@@ -490,21 +490,26 @@ most likely include use in the Claude app too (not checked yet).
   and the links of `held` lines, are at least 44 px high on a touch
   screen, and nothing moves when the visitor asks for reduced motion.
 - **What the page adds itself** (layout only, no data): the Secretary is the
-  agent with id `assistant`, and `security-officer` is called "Security";
-  Sebastiaan glows amber only while `stats.waiting` is above 0; an empty
-  "Worker 2" chair; the worker's wire goes to the repo named in its last
-  `started working in …` event in `recent`, or else to the repo with a task
-  being worked on; a reviewer ↔ worker wire while the reviewer works. A
-  task's text is cut to 16 characters on the map (`fitTitle` in
-  `src/agent-desk/mapLayout.js`), with the whole text in its tooltip and the
-  screen-reader list, so `an issue from someone else` shows as
-  `an issue from s…` and `a pull request from someone else` as
+  agent with id `assistant`; on a map tile `security-officer` is called
+  "Security" and `platform-optimizer` "Optimizer" (the full name is in the
+  tile's tooltip, the screen-reader list, the flow and the phone list,
+  which all name a role by its name); an older feed without
+  `platform-optimizer` still gets his tile, `idle` with `No news`, in the
+  flow before the builder and on the right of the map; Sebastiaan glows
+  amber only while `stats.waiting` is above 0; the worker's wire goes to
+  the repo named in its last `started working in …` event in `recent`, or
+  else to the repo with a task being worked on; a reviewer ↔ worker wire
+  while the reviewer works. A task's text is cut to 16 characters on the
+  map (`fitTitle` in `src/agent-desk/mapLayout.js`), with the whole text in
+  its tooltip and the screen-reader list, so `an issue from someone else`
+  shows as `an issue from s…` and `a pull request from someone else` as
   `a pull request …`. An agent tile on the map shows a short label
   (`shortStatus`: `no news yet`, `no sign 35 min`, `queued`,
-  `last run failed`, `checking`, or the status cut to 16 characters), with
-  the full `status` in its tooltip, the screen-reader list, the flow and the
-  phone list. An older feed without `map.flow` gets the page's own role
-  order; one without `recent`, `usage` or `usage.limits` still works.
+  `last run failed`, `checking`, `looking over`, or the status cut to 16
+  characters), with the full `status` in its tooltip, the screen-reader
+  list, the flow and the phone list. An older feed without `map.flow` gets
+  the page's own role order; one without `recent`, `usage` or
+  `usage.limits` still works.
 - **Fields the page doesn't use** (the feed may keep sending them):
   `status` and `latest` (only the homepage card uses them, see above),
   `waitingNotShown`, `fixing`, `thread`, and in `usage` the fields

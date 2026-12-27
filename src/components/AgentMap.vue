@@ -48,7 +48,7 @@
         :key="a.id"
         class="agent"
         :class="a.state"
-        :title="a.fullStatus"
+        :title="`${a.fullName}: ${a.fullStatus}`"
         :style="{ left: a.x + 'px', top: a.y - 22 + 'px' }"
       >
         <b>{{ a.label }}<span v-if="a.star" class="star"> ★</span></b>
@@ -58,7 +58,7 @@
 
     <!-- The picture is decorative for screen readers; this list says the same. -->
     <ul class="sr-only">
-      <li v-for="a in agents" :key="a.id">{{ a.label }}: {{ a.fullStatus }}</li>
+      <li v-for="a in agents" :key="a.id">{{ a.fullName }}: {{ a.fullStatus }}</li>
       <li v-for="r in repos" :key="'sr-' + r.key">
         {{ r.name }}<template v-for="t in r.tasks" :key="'sr-' + t.key">, {{ t.title }} ({{ t.status }})</template>
       </li>
@@ -330,15 +330,6 @@ const lines = computed(() => layout.value.lines)
 
 .agent.waiting .agent-status {
   color: var(--waiting);
-}
-
-.agent.empty {
-  background: transparent;
-  border: 1.5px dashed #3b4a5c;
-}
-
-.agent.empty .agent-status {
-  color: var(--text-muted);
 }
 
 @keyframes march {

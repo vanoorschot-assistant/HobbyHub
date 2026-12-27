@@ -1,7 +1,7 @@
 // Positions for the agent map (AgentMap.vue), worked out from the feed's
 // `map` object. Plain functions, so they can be tested without a browser.
 
-import { displayName, liveState, workerRepoName } from './live'
+import { displayName, liveState, mapName, withOptimizer, workerRepoName } from './live'
 
 // Fixed drawing size; the page lets it scroll sideways on narrow screens.
 export const MAP_WIDTH = 1076
@@ -41,7 +41,8 @@ const SHORT_STATUSES = [
   [/^No sign of life for (.+)$/, (m) => `no sign ${m[1]}`],
   [/^queued:/, () => 'queued'],
   [/^Last run failed/, () => 'last run failed'],
-  [/^checking security$/, () => 'checking']
+  [/^checking security$/, () => 'checking'],
+  [/^looking over the factory$/, () => 'looking over']
 ]
 
 export function shortStatus(status) {
@@ -51,13 +52,6 @@ export function shortStatus(status) {
     if (match) return fitTitle(label(match), AGENT_STATUS_CHARS)
   }
   return fitTitle(text, AGENT_STATUS_CHARS)
-}
-
-// The second worker's chair stays on the map, empty, until there is one.
-const EMPTY_CHAIR = { id: 'worker2', name: 'Worker 2', side: 'right', state: 'empty', status: 'empty chair' }
-
-export function withEmptyChair(agents) {
-  return agents.some((a) => a.id === EMPTY_CHAIR.id) ? agents : [...agents, EMPTY_CHAIR]
 }
 
 export function mapHeight(map) {
@@ -82,7 +76,7 @@ export function curve(x1, y1, x2, y2) {
 // `waiting`: how many tasks wait for Sebastiaan (feed `stats.waiting`);
 // `recent`: the feed's agent events, to find the repo the worker is in.
 export function layoutMap(map, { waiting = 0, recent = [] } = {}) {
-  const allAgents = withEmptyChair(map.agents)
+  const allAgents = withOptimizer(map.agents)
   const height = mapHeight({ ...map, agents: allAgents })
 
   const agents = []
@@ -91,7 +85,10 @@ export function layoutMap(map, { waiting = 0, recent = [] } = {}) {
     col.forEach((a, i) =>
       agents.push({
         ...a,
-        label: displayName(a),
+        // the tile has room for the short name; its tooltip and the
+        // screen-reader list have the full one
+        label: mapName(a),
+        fullName: displayName(a),
         state: liveState(a, waiting),
         status: shortStatus(a.status),
         fullStatus: String(a.status ?? ''),

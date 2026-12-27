@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { LIMIT_WARN_PCT, limitLevel, limitLine } from '../src/agent-desk/limits'
-import { displayName, flowCards, liveState, roleLines, workerRepoName } from '../src/agent-desk/live'
+import { displayName, flowCards, liveState, mapName, roleLines, withOptimizer, workerRepoName } from '../src/agent-desk/live'
 import { mockFeed } from '../src/agent-desk/mock'
 import { heldLines, lookFirstLink, nextStepRows, safeLink } from '../src/agent-desk/nextSteps'
 
 describe('liveState', () => {
   it('keeps the states the page knows', () => {
-    for (const state of ['working', 'idle', 'stale', 'empty']) expect(liveState({ state })).toBe(state)
+    for (const state of ['working', 'idle', 'stale']) expect(liveState({ state })).toBe(state)
   })
   it('shows waiting only when something waits', () => {
     expect(liveState({ state: 'waiting' }, 2)).toBe('waiting')
@@ -18,18 +18,64 @@ describe('liveState', () => {
   })
 })
 
-describe('displayName', () => {
-  it('uses the page names for the Secretary and the security officer, and leaves other names alone', () => {
+describe('displayName and mapName', () => {
+  it('uses the page name for the Secretary, and leaves other names alone', () => {
     expect(displayName({ id: 'assistant', name: 'Assistant' })).toBe('Secretary')
-    expect(displayName({ id: 'security-officer', name: 'Security officer' })).toBe('Security')
+    expect(displayName({ id: 'security-officer', name: 'Security officer' })).toBe('Security officer')
+    expect(displayName({ id: 'platform-optimizer', name: 'Platform optimizer' })).toBe('Platform optimizer')
     expect(displayName({ id: 'pa', name: 'PA' })).toBe('PA')
+  })
+  it('shortens only the names too long for a map tile', () => {
+    expect(mapName({ id: 'security-officer', name: 'Security officer' })).toBe('Security')
+    expect(mapName({ id: 'platform-optimizer', name: 'Platform optimizer' })).toBe('Optimizer')
+    expect(mapName({ id: 'assistant', name: 'Assistant' })).toBe('Secretary')
+    expect(mapName({ id: 'pa', name: 'PA' })).toBe('PA')
+  })
+})
+
+describe('the platform optimizer', () => {
+  // A feed from before him: no agent and no place in the flow.
+  function olderMap() {
+    const map = mockFeed().map
+    return { ...map, flow: map.flow.filter((id) => id !== 'platform-optimizer'), agents: map.agents.filter((a) => a.id !== 'platform-optimizer') }
+  }
+
+  it('works in the flow and the phone list when the feed says so', () => {
+    const map = mockFeed().map
+    expect(flowCards(map).find((c) => c.id === 'platform-optimizer')).toMatchObject({
+      name: 'Platform optimizer',
+      where: 'subagent · agent VM',
+      state: 'working',
+      label: 'WORKING',
+      doing: 'looking over the factory',
+      fedIn: true
+    })
+    expect(roleLines(map).find((l) => l.id === 'platform-optimizer')).toMatchObject({ state: 'working', status: 'looking over the factory' })
+  })
+
+  it('is idle with no news, before the builder, while the feed does not send him yet', () => {
+    const cards = flowCards(olderMap())
+    expect(cards.map((c) => c.id)).toEqual(['me', 'assistant', 'worker', 'reviewer', 'security-officer', 'platform-optimizer', 'builder'])
+    expect(cards.find((c) => c.id === 'platform-optimizer')).toMatchObject({ state: 'idle', label: 'IDLE', doing: 'No news', since: null, fedIn: false })
+    const lines = roleLines(olderMap())
+    expect(lines.filter((l) => l.id === 'platform-optimizer')).toEqual([{ id: 'platform-optimizer', name: 'Platform optimizer', state: 'idle', status: 'No news' }])
+  })
+
+  it('goes at the end of an older flow without a builder', () => {
+    expect(flowCards({ flow: ['me', 'worker'], agents: [] }).map((c) => c.id)).toEqual(['me', 'worker', 'platform-optimizer'])
+  })
+
+  it('is added to the agents only when the feed leaves him out', () => {
+    expect(withOptimizer([{ id: 'worker' }]).map((a) => a.id)).toEqual(['worker', 'platform-optimizer'])
+    const sent = [{ id: 'platform-optimizer', state: 'working' }]
+    expect(withOptimizer(sent)).toBe(sent)
   })
 })
 
 describe('flowCards', () => {
   it('shows the roles in the order of the feed’s flow, the security officer included', () => {
     const cards = flowCards(mockFeed().map, 3)
-    expect(cards.map((c) => c.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security', 'Builder'])
+    expect(cards.map((c) => c.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security officer', 'Platform optimizer', 'Builder'])
   })
 
   it('shows a new role from the feed by itself', () => {
@@ -40,8 +86,9 @@ describe('flowCards', () => {
 
   it('uses its own list for an older feed without a flow, and skips ids nobody knows', () => {
     const { flow: _flow, ...older } = mockFeed().map
-    expect(flowCards(older).map((c) => c.id)).toEqual(['me', 'assistant', 'worker', 'reviewer', 'security-officer', 'builder'])
-    expect(flowCards({ flow: ['me', 'ghost'], agents: [] }).map((c) => c.id)).toEqual(['me'])
+    expect(flowCards(older).map((c) => c.id)).toEqual(['me', 'assistant', 'worker', 'reviewer', 'security-officer', 'platform-optimizer', 'builder'])
+    // the platform optimizer is added to a flow without him (see below)
+    expect(flowCards({ flow: ['me', 'ghost'], agents: [] }).map((c) => c.id)).toEqual(['me', 'platform-optimizer'])
   })
 
   it('labels each state and feeds the connector into working roles', () => {
@@ -71,7 +118,7 @@ describe('roleLines', () => {
   it('lists the flow first, then the other agents, one line each', () => {
     const feed = mockFeed()
     const lines = roleLines(feed.map, feed.stats.waiting)
-    expect(lines.map((l) => l.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security', 'Builder', 'PA'])
+    expect(lines.map((l) => l.name)).toEqual(['Sebastiaan', 'Secretary', 'Worker', 'Reviewer', 'Security officer', 'Platform optimizer', 'Builder', 'PA'])
     expect(lines.find((l) => l.id === 'pa')).toMatchObject({ state: 'idle', status: 'idle 8 min' })
     expect(lines.find((l) => l.id === 'me')).toMatchObject({ state: 'waiting', status: '3 waiting' })
   })
