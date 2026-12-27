@@ -36,15 +36,19 @@ const cards = computed(() => flowCards(props.map, props.waiting))
 </script>
 
 <style scoped>
+/* Connectors and side padding are sized for seven roles from 761 px wide
+   (the phone list takes over below): in the homepage card every name stays
+   whole, on the desk a name has at least the room it had with six roles.
+   tests/agentFlowFit.test.js checks the sums. */
 .flow-row {
-  --connector-width: 1.5rem;
+  --connector-width: 0.75rem;
   display: flex;
   align-items: stretch;
   list-style: none;
 }
 
 .flow-row.compact {
-  --connector-width: 0.75rem;
+  --connector-width: 0.5rem;
 }
 
 .role {
@@ -53,7 +57,7 @@ const cards = computed(() => flowCards(props.map, props.waiting))
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding: 0.9rem 1rem;
+  padding: 0.9rem 0.6rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -87,12 +91,12 @@ const cards = computed(() => flowCards(props.map, props.waiting))
 }
 
 .compact .role {
-  padding: 0.6rem 0.5rem;
+  padding: 0.6rem 0.3rem;
   background: var(--terminal-bg);
 }
 
 .compact .role-head b {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
 }
 
 .role-doing {
