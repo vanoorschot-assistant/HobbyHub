@@ -89,6 +89,35 @@ describe('the page, top to bottom', () => {
     expect(count(html, '<b>Security')).toBeGreaterThanOrEqual(3)
     expect(html).toContain('Security: idle 1 h')
   })
+
+  // The platform optimizer's state class on the map tile, the flow card and
+  // the phone line, in any class order.
+  function optimizerStates(html) {
+    const state = (pattern, kind) => html.match(pattern)?.[1].split(' ').find((c) => c !== kind)
+    return {
+      map: state(/<div class="([^"]+)" title="[^"]*" style="[^"]*"><b>Optimizer</, 'agent'),
+      flow: state(/<li class="([^"]+)"><div class="role-head"><b>Optimizer</, 'role'),
+      phone: state(/<li class="([^"]+)"><b>Optimizer</, 'role-line')
+    }
+  }
+
+  it('shows the platform optimizer working in the map, the phone list and the flow', async () => {
+    const html = await render(mockFeed('public'))
+    expect(optimizerStates(html)).toEqual({ map: 'working', flow: 'working', phone: 'working' })
+    expect(html).toContain('title="looking over the factory"')
+    expect(html).toContain('<span class="agent-status">looking over</span>')
+    expect(html).toContain('Optimizer: looking over the factory')
+  })
+
+  it('shows the platform optimizer idle, with no news, while the feed does not send him yet', async () => {
+    const feed = mockFeed('public')
+    const map = { ...feed.map, flow: feed.map.flow.filter((id) => id !== 'platform-optimizer'), agents: feed.map.agents.filter((a) => a.id !== 'platform-optimizer') }
+    const html = await render({ ...feed, map })
+    expect(optimizerStates(html)).toEqual({ map: 'idle', flow: 'idle', phone: 'idle' })
+    expect(html).toContain('Optimizer: No news')
+    // the map keeps four tiles on each side
+    expect(withClasses(html, 'agent')).toBe(8)
+  })
 })
 
 describe('the public view', () => {

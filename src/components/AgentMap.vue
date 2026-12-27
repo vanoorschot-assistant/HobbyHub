@@ -332,15 +332,6 @@ const lines = computed(() => layout.value.lines)
   color: var(--waiting);
 }
 
-.agent.empty {
-  background: transparent;
-  border: 1.5px dashed #3b4a5c;
-}
-
-.agent.empty .agent-status {
-  color: var(--text-muted);
-}
-
 @keyframes march {
   to {
     stroke-dashoffset: -12;

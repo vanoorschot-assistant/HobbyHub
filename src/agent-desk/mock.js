@@ -10,7 +10,7 @@
 
 const MIN = 60_000
 
-const FLOW = ['me', 'assistant', 'worker', 'reviewer', 'security-officer', 'builder']
+const FLOW = ['me', 'assistant', 'worker', 'reviewer', 'security-officer', 'platform-optimizer', 'builder']
 
 // Who does what in each scene; together they show every state.
 function sceneAgents(scene, at) {
@@ -24,7 +24,8 @@ function sceneAgents(scene, at) {
         { id: 'me', name: 'Sebastiaan', side: 'left', state: 'waiting', since: null, status: '0 waiting' },
         { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'idle', since: null, status: 'No news', star: true },
         { id: 'builder', name: 'Builder', note: 'CI runner', side: 'right', state: 'working', since: at(1), status: 'testing' },
-        { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'idle', since: at(45), status: 'idle 45 min' }
+        { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'idle', since: at(45), status: 'idle 45 min' },
+        { id: 'platform-optimizer', name: 'Platform optimizer', note: 'subagent', side: 'right', state: 'idle', since: at(180), status: 'idle 3 h' }
       ],
       links: []
     }
@@ -38,7 +39,8 @@ function sceneAgents(scene, at) {
       { id: 'me', name: 'Sebastiaan', side: 'left', state: 'waiting', since: at(12), status: '3 waiting' },
       { id: 'assistant', name: 'Assistant', note: 'agent VM', side: 'right', state: 'working', since: at(15), status: 'working', star: true },
       { id: 'builder', name: 'Builder', note: 'CI runner', side: 'right', state: 'idle', since: at(120), status: 'idle 2 h' },
-      { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'working', since: at(9), status: 'working' }
+      { id: 'worker', name: 'Worker', note: 'subagent', side: 'right', state: 'working', since: at(9), status: 'working' },
+      { id: 'platform-optimizer', name: 'Platform optimizer', note: 'subagent', side: 'right', state: 'working', since: at(4), status: 'looking over the factory' }
     ],
     links: [{ from: 'reviewer', to: 'assistant', kind: 'review' }]
   }

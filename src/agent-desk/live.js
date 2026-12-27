@@ -6,19 +6,35 @@
 // under her card and her phone line.
 export const SECRETARY_ID = 'assistant'
 
+// The newest subagent role. A feed from before him doesn't send him; the
+// page then draws him idle (see withOptimizer and flowIds).
+export const OPTIMIZER_ID = 'platform-optimizer'
+
 // What the page knows about each role: its name on the page and the line
 // under it in the flow. `id` is the agent id in the feed. The order is the
-// flow row's, used only when the feed has no `map.flow`.
+// flow row's, used only when the feed has no `map.flow`. "Platform
+// optimizer" is too long for a map tile, so he is "Optimizer", as the
+// security officer is "Security".
 export const FLOW_ROLES = [
   { id: 'me', name: 'Sebastiaan', where: 'decides and merges' },
   { id: SECRETARY_ID, name: 'Secretary', where: 'agent VM' },
   { id: 'worker', name: 'Worker', where: 'subagent · agent VM' },
   { id: 'reviewer', name: 'Reviewer', where: 'subagent · agent VM' },
   { id: 'security-officer', name: 'Security', where: 'subagent · agent VM' },
+  { id: OPTIMIZER_ID, name: 'Optimizer', where: 'subagent · agent VM' },
   { id: 'builder', name: 'Builder', where: 'GitHub runners + home runner' }
 ]
 
-const STATE_LABELS = { working: 'WORKING', waiting: 'WAITING', idle: 'IDLE', stale: 'STALE?', empty: 'EMPTY' }
+const STATE_LABELS = { working: 'WORKING', waiting: 'WAITING', idle: 'IDLE', stale: 'STALE?' }
+
+// The platform optimizer as a feed from before him would have sent him: on
+// the right, with no news, so the map keeps four tiles on each side.
+const OPTIMIZER_STAND_IN = { id: OPTIMIZER_ID, name: 'Platform optimizer', note: 'subagent', side: 'right', state: 'idle', since: null, status: 'No news' }
+
+// The feed's agents, with the platform optimizer added when it doesn't send him.
+export function withOptimizer(agents) {
+  return agents.some((a) => a.id === OPTIMIZER_ID) ? agents : [...agents, OPTIMIZER_STAND_IN]
+}
 
 // The name the page shows for an agent from the feed.
 export function displayName(agent) {
@@ -35,17 +51,24 @@ export function liveState(agent, waitingCount = 0) {
 }
 
 // The flow's agent ids, left to right: the feed's `map.flow`, so a new role
-// shows up by itself; an older feed without it gets the page's own list.
+// shows up by itself; an older feed without it gets the page's own list. A
+// flow from before the platform optimizer gets him before the builder, as
+// the feed puts him.
 function flowIds(map) {
-  return Array.isArray(map.flow) && map.flow.length ? map.flow : FLOW_ROLES.map((r) => r.id)
+  if (!Array.isArray(map.flow) || !map.flow.length) return FLOW_ROLES.map((r) => r.id)
+  if (map.flow.includes(OPTIMIZER_ID)) return map.flow
+  const builder = map.flow.indexOf('builder')
+  if (builder < 0) return [...map.flow, OPTIMIZER_ID]
+  return [...map.flow.slice(0, builder), OPTIMIZER_ID, ...map.flow.slice(builder)]
 }
 
 // One card per role for the flow row. A role the feed lists but doesn't
 // describe is drawn as idle; an id neither knows is left out. `fedIn` marks a
 // working role, so the connector into it shows a light running along it.
 export function flowCards(map, waitingCount = 0) {
+  const agents = withOptimizer(map.agents)
   return flowIds(map)
-    .map((id) => ({ id, agent: map.agents.find((a) => a.id === id), role: FLOW_ROLES.find((r) => r.id === id) }))
+    .map((id) => ({ id, agent: agents.find((a) => a.id === id), role: FLOW_ROLES.find((r) => r.id === id) }))
     .filter(({ agent, role }) => agent || role)
     .map(({ id, agent, role }, i) => {
       const state = liveState(agent, waitingCount)

@@ -25,7 +25,7 @@ import { clock } from '../agent-desk/useAgentDesk'
 const props = defineProps({
   map: { type: Object, required: true },
   waiting: { type: Number, default: 0 },
-  // Tighter cards and connectors, so six roles fit in the homepage card.
+  // Tighter cards and connectors, so seven roles fit in the homepage card.
   compact: { type: Boolean, default: false },
   // The Secretary's held lines (heldLines), drawn under her card; only the
   // desk passes them, and only with the owner feed.

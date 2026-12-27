@@ -13,8 +13,7 @@ import {
   mapHeight,
   shortStatus,
   sideOf,
-  stackY,
-  withEmptyChair
+  stackY
 } from '../src/agent-desk/mapLayout'
 import { mockFeed } from '../src/agent-desk/mock'
 
@@ -60,11 +59,8 @@ describe('helpers', () => {
     expect(shortStatus('idle 12 min')).toBe('idle 12 min')
     expect(shortStatus(undefined)).toBe('')
   })
-  it('adds the empty chair for a second worker once', () => {
-    const agents = withEmptyChair([{ id: 'worker' }])
-    expect(agents.map((a) => a.id)).toEqual(['worker', 'worker2'])
-    expect(agents[1].state).toBe('empty')
-    expect(withEmptyChair(agents)).toHaveLength(2)
+  it('gives the platform optimizer a short status label', () => {
+    expect(shortStatus('looking over the factory')).toBe('looking over')
   })
 })
 
@@ -139,10 +135,39 @@ describe('layoutMap', () => {
 describe('layoutMap, live', () => {
   const agent = (out, id) => out.agents.find((a) => a.id === id)
 
-  it('names the assistant Secretary and keeps the empty chair', () => {
+  const ids = (out, side) => out.agents.filter((a) => a.side === side).map((a) => a.id)
+  // A feed from before the platform optimizer.
+  const olderMap = { ...busy.map, agents: busy.map.agents.filter((a) => a.id !== 'platform-optimizer') }
+
+  it('names the assistant Secretary', () => {
+    expect(agent(layoutMap(busy.map), 'assistant').label).toBe('Secretary')
+  })
+
+  it('has four tiles on each side and no empty chair', () => {
     const out = layoutMap(busy.map)
-    expect(agent(out, 'assistant').label).toBe('Secretary')
-    expect(agent(out, 'worker2').state).toBe('empty')
+    expect(ids(out, 'left')).toEqual(['pa', 'reviewer', 'security-officer', 'me'])
+    expect(ids(out, 'right')).toEqual(['assistant', 'builder', 'worker', 'platform-optimizer'])
+    expect(out.agents.some((a) => a.id === 'worker2' || a.state === 'empty')).toBe(false)
+  })
+
+  it('shows the platform optimizer working when the feed says so', () => {
+    expect(agent(layoutMap(busy.map), 'platform-optimizer')).toMatchObject({
+      label: 'Optimizer',
+      state: 'working',
+      status: 'looking over',
+      fullStatus: 'looking over the factory'
+    })
+  })
+
+  it('keeps his tile, idle, while the feed does not send him yet', () => {
+    const out = layoutMap(olderMap)
+    expect(ids(out, 'right')).toEqual(['assistant', 'builder', 'worker', 'platform-optimizer'])
+    expect(ids(out, 'left')).toHaveLength(4)
+    expect(agent(out, 'platform-optimizer')).toMatchObject({ label: 'Optimizer', state: 'idle', status: 'no news yet', fullStatus: 'No news' })
+    // stacked like the other tiles, so no gap and no overlap
+    const right = out.agents.filter((a) => a.side === 'right').map((a) => a.y)
+    expect(right).toEqual([...right].sort((a, b) => a - b))
+    expect(new Set(right.slice(1).map((y, i) => y - right[i])).size).toBe(1)
   })
 
   it('puts the security officer on the map', () => {
