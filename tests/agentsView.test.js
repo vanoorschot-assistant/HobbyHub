@@ -87,7 +87,8 @@ describe('the page, top to bottom', () => {
     const html = await render(mockFeed('public'))
     // the map tile, the map's screen-reader list, the phone list and the flow card
     expect(count(html, '<b>Security')).toBeGreaterThanOrEqual(3)
-    expect(html).toContain('Security: idle 1 h')
+    expect(html).toContain('<li>Security officer: idle 1 h</li>')
+    expect(html).toContain('title="Security officer: idle 1 h"')
   })
 
   // The platform optimizer's state class on the map tile, the flow card and
@@ -96,17 +97,18 @@ describe('the page, top to bottom', () => {
     const state = (pattern, kind) => html.match(pattern)?.[1].split(' ').find((c) => c !== kind)
     return {
       map: state(/<div class="([^"]+)" title="[^"]*" style="[^"]*"><b>Optimizer</, 'agent'),
-      flow: state(/<li class="([^"]+)"><div class="role-head"><b>Optimizer</, 'role'),
-      phone: state(/<li class="([^"]+)"><b>Optimizer</, 'role-line')
+      flow: state(/<li class="([^"]+)"><div class="role-head"><b>Platform optimizer</, 'role'),
+      phone: state(/<li class="([^"]+)"><b>Platform optimizer</, 'role-line')
     }
   }
 
   it('shows the platform optimizer working in the map, the phone list and the flow', async () => {
     const html = await render(mockFeed('public'))
     expect(optimizerStates(html)).toEqual({ map: 'working', flow: 'working', phone: 'working' })
-    expect(html).toContain('title="looking over the factory"')
+    // the short name on the tile, the full one in its tooltip and the screen-reader list
+    expect(html).toContain('title="Platform optimizer: looking over the factory"')
     expect(html).toContain('<span class="agent-status">looking over</span>')
-    expect(html).toContain('Optimizer: looking over the factory')
+    expect(html).toContain('<li>Platform optimizer: looking over the factory</li>')
   })
 
   it('shows the platform optimizer idle, with no news, while the feed does not send him yet', async () => {
@@ -114,7 +116,8 @@ describe('the page, top to bottom', () => {
     const map = { ...feed.map, flow: feed.map.flow.filter((id) => id !== 'platform-optimizer'), agents: feed.map.agents.filter((a) => a.id !== 'platform-optimizer') }
     const html = await render({ ...feed, map })
     expect(optimizerStates(html)).toEqual({ map: 'idle', flow: 'idle', phone: 'idle' })
-    expect(html).toContain('Optimizer: No news')
+    expect(html).toContain('title="Platform optimizer: No news"')
+    expect(html).toContain('<li>Platform optimizer: No news</li>')
     // the map keeps four tiles on each side
     expect(withClasses(html, 'agent')).toBe(8)
   })
@@ -358,7 +361,7 @@ describe('the phone layout', () => {
 
   it('shows a short label on the map tile, the full status on hover', async () => {
     const html = await render(mockFeed('owner', 'quiet'))
-    expect(html).toContain('title="No news"')
+    expect(html).toContain('title="Secretary: No news"')
     expect(html).toContain('<span class="agent-status">no news yet</span>')
   })
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FLOW_ROLES } from '../src/agent-desk/live'
+import { FLOW_ROLES, mapName } from '../src/agent-desk/live'
+import { AGENT_W } from '../src/agent-desk/mapLayout'
 
 // The flow row's sums at its narrowest: 761 px wide (up to 760 px the phone
 // list takes its place), minus a 15 px scrollbar. No browser in the tests, so
@@ -12,7 +13,8 @@ const REM = 16
 const CHAR_EM = 0.62
 const NARROWEST = 761 - 15
 const ROLES = FLOW_ROLES.length
-const LONGEST = Math.max(...FLOW_ROLES.map((r) => r.name.length))
+// A name wraps between its words, so the longest word has to fit.
+const LONGEST = Math.max(...FLOW_ROLES.flatMap((r) => r.name.split(' ')).map((w) => w.length))
 
 const css = readFileSync(new URL('../src/components/AgentFlow.vue', import.meta.url), 'utf8')
 
@@ -61,5 +63,19 @@ describe('the flow with seven roles from 761 px wide', () => {
     const width = NARROWEST - 2 * 1.5 * REM
     const sixRoles = nameRoom(width, 6, { connector: 1.5 * REM, sidePadding: 1 * REM })
     expect(nameRoom(width, ROLES, flowCss(false))).toBeGreaterThanOrEqual(sixRoles)
+  })
+})
+
+describe('the names on the map', () => {
+  it('fit a map tile on one line', () => {
+    // the tile's name: 0.72rem in a tile of AGENT_W with a 1.5 px border
+    const map = readFileSync(new URL('../src/components/AgentMap.vue', import.meta.url), 'utf8')
+    const tile = map.split('\n.agent {')[1]
+    const font = remOf(tile.match(/font-size: ([^;]+);/)[1])
+    const room = AGENT_W - 2 * 1.5
+    for (const r of FLOW_ROLES) {
+      const label = mapName(r)
+      expect(label.length * CHAR_EM * font, label).toBeLessThanOrEqual(room)
+    }
   })
 })

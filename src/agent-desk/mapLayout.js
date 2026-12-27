@@ -1,7 +1,7 @@
 // Positions for the agent map (AgentMap.vue), worked out from the feed's
 // `map` object. Plain functions, so they can be tested without a browser.
 
-import { displayName, liveState, withOptimizer, workerRepoName } from './live'
+import { displayName, liveState, mapName, withOptimizer, workerRepoName } from './live'
 
 // Fixed drawing size; the page lets it scroll sideways on narrow screens.
 export const MAP_WIDTH = 1076
@@ -85,7 +85,10 @@ export function layoutMap(map, { waiting = 0, recent = [] } = {}) {
     col.forEach((a, i) =>
       agents.push({
         ...a,
-        label: displayName(a),
+        // the tile has room for the short name; its tooltip and the
+        // screen-reader list have the full one
+        label: mapName(a),
+        fullName: displayName(a),
         state: liveState(a, waiting),
         status: shortStatus(a.status),
         fullStatus: String(a.status ?? ''),

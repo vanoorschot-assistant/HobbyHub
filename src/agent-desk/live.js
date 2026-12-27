@@ -10,18 +10,17 @@ export const SECRETARY_ID = 'assistant'
 // page then draws him idle (see withOptimizer and flowIds).
 export const OPTIMIZER_ID = 'platform-optimizer'
 
-// What the page knows about each role: its name on the page and the line
-// under it in the flow. `id` is the agent id in the feed. The order is the
-// flow row's, used only when the feed has no `map.flow`. "Platform
-// optimizer" is too long for a map tile, so he is "Optimizer", as the
-// security officer is "Security".
+// What the page knows about each role: its name on the page, a shorter
+// `mapName` where the name is too long for a map tile, and the line under it
+// in the flow. `id` is the agent id in the feed. The order is the flow row's,
+// used only when the feed has no `map.flow`.
 export const FLOW_ROLES = [
   { id: 'me', name: 'Sebastiaan', where: 'decides and merges' },
   { id: SECRETARY_ID, name: 'Secretary', where: 'agent VM' },
   { id: 'worker', name: 'Worker', where: 'subagent · agent VM' },
   { id: 'reviewer', name: 'Reviewer', where: 'subagent · agent VM' },
-  { id: 'security-officer', name: 'Security', where: 'subagent · agent VM' },
-  { id: OPTIMIZER_ID, name: 'Optimizer', where: 'subagent · agent VM' },
+  { id: 'security-officer', name: 'Security officer', mapName: 'Security', where: 'subagent · agent VM' },
+  { id: OPTIMIZER_ID, name: 'Platform optimizer', mapName: 'Optimizer', where: 'subagent · agent VM' },
   { id: 'builder', name: 'Builder', where: 'GitHub runners + home runner' }
 ]
 
@@ -29,6 +28,7 @@ const STATE_LABELS = { working: 'WORKING', waiting: 'WAITING', idle: 'IDLE', sta
 
 // The platform optimizer as a feed from before him would have sent him: on
 // the right, with no news, so the map keeps four tiles on each side.
+// The stand-in can go once every feed sends him.
 const OPTIMIZER_STAND_IN = { id: OPTIMIZER_ID, name: 'Platform optimizer', note: 'subagent', side: 'right', state: 'idle', since: null, status: 'No news' }
 
 // The feed's agents, with the platform optimizer added when it doesn't send him.
@@ -36,9 +36,16 @@ export function withOptimizer(agents) {
   return agents.some((a) => a.id === OPTIMIZER_ID) ? agents : [...agents, OPTIMIZER_STAND_IN]
 }
 
+const pageRole = (agent) => FLOW_ROLES.find((r) => r.id === agent.id)
+
 // The name the page shows for an agent from the feed.
 export function displayName(agent) {
-  return FLOW_ROLES.find((r) => r.id === agent.id)?.name ?? agent.name
+  return pageRole(agent)?.name ?? agent.name
+}
+
+// The name on a map tile: the short one where the page has one.
+export function mapName(agent) {
+  return pageRole(agent)?.mapName ?? displayName(agent)
 }
 
 // The state the page draws. Sebastiaan is always `waiting` in the feed, but
@@ -53,7 +60,7 @@ export function liveState(agent, waitingCount = 0) {
 // The flow's agent ids, left to right: the feed's `map.flow`, so a new role
 // shows up by itself; an older feed without it gets the page's own list. A
 // flow from before the platform optimizer gets him before the builder, as
-// the feed puts him.
+// the feed puts him; that step can go once every feed sends him.
 function flowIds(map) {
   if (!Array.isArray(map.flow) || !map.flow.length) return FLOW_ROLES.map((r) => r.id)
   if (map.flow.includes(OPTIMIZER_ID)) return map.flow

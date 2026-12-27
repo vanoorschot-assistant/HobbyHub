@@ -153,6 +153,7 @@ describe('layoutMap, live', () => {
   it('shows the platform optimizer working when the feed says so', () => {
     expect(agent(layoutMap(busy.map), 'platform-optimizer')).toMatchObject({
       label: 'Optimizer',
+      fullName: 'Platform optimizer',
       state: 'working',
       status: 'looking over',
       fullStatus: 'looking over the factory'
@@ -163,7 +164,7 @@ describe('layoutMap, live', () => {
     const out = layoutMap(olderMap)
     expect(ids(out, 'right')).toEqual(['assistant', 'builder', 'worker', 'platform-optimizer'])
     expect(ids(out, 'left')).toHaveLength(4)
-    expect(agent(out, 'platform-optimizer')).toMatchObject({ label: 'Optimizer', state: 'idle', status: 'no news yet', fullStatus: 'No news' })
+    expect(agent(out, 'platform-optimizer')).toMatchObject({ label: 'Optimizer', fullName: 'Platform optimizer', state: 'idle', status: 'no news yet', fullStatus: 'No news' })
     // stacked like the other tiles, so no gap and no overlap
     const right = out.agents.filter((a) => a.side === 'right').map((a) => a.y)
     expect(right).toEqual([...right].sort((a, b) => a - b))
@@ -171,7 +172,7 @@ describe('layoutMap, live', () => {
   })
 
   it('puts the security officer on the map', () => {
-    expect(agent(layoutMap(busy.map), 'security-officer').label).toBe('Security')
+    expect(agent(layoutMap(busy.map), 'security-officer')).toMatchObject({ label: 'Security', fullName: 'Security officer' })
   })
 
   it('keeps the short label on the tile and the full status beside it', () => {
