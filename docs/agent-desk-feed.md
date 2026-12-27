@@ -378,8 +378,8 @@ What the agents just did, from their events: `who` is `assistant`,
 `worker`, `reviewer`, `security-officer`, `platform-optimizer` or
 `doorbell`; `text` is a short line such as `started working in HobbyHub`,
 `started a round`, `finished`, `run finished` or `run failed`. In the
-public feed a private repo shows as `a private repo`. Names and states only: no prompts, tool input or file contents ever reach
-the service.
+public feed a private repo shows as `a private repo`. Names and states
+only: no prompts, tool input or file contents ever reach the service.
 
 ### Usage
 
@@ -490,8 +490,10 @@ most likely include use in the Claude app too (not checked yet).
   and the links of `held` lines, are at least 44 px high on a touch
   screen, and nothing moves when the visitor asks for reduced motion.
 - **What the page adds itself** (layout only, no data): the Secretary is the
-  agent with id `assistant`, `security-officer` is called "Security" and
-  `platform-optimizer` "Optimizer"; an older feed without
+  agent with id `assistant`; on a map tile `security-officer` is called
+  "Security" and `platform-optimizer` "Optimizer" (the full name is in the
+  tile's tooltip, the screen-reader list, the flow and the phone list,
+  which all name a role by its name); an older feed without
   `platform-optimizer` still gets his tile, `idle` with `No news`, in the
   flow before the builder and on the right of the map; Sebastiaan glows
   amber only while `stats.waiting` is above 0; the worker's wire goes to
@@ -506,7 +508,8 @@ most likely include use in the Claude app too (not checked yet).
   `last run failed`, `checking`, `looking over`, or the status cut to 16
   characters), with the full `status` in its tooltip, the screen-reader
   list, the flow and the phone list. An older feed without `map.flow` gets
-  the page's own role order; one without `recent`, `usage` or `usage.limits` still works.
+  the page's own role order; one without `recent`, `usage` or
+  `usage.limits` still works.
 - **Fields the page doesn't use** (the feed may keep sending them):
   `status` and `latest` (only the homepage card uses them, see above),
   `waitingNotShown`, `fixing`, `thread`, and in `usage` the fields
