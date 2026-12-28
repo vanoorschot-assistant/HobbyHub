@@ -79,8 +79,9 @@ redacted or absent in the public feed.
 | `activity` | `[{ at, role, who, text }]` | GitHub activity, newest first. `role`: `me`, `pa`, `assistant`, `reviewer`, `builder`, `server`. |
 | `recent` | `[{ at, who, text }]` | The last 20 agent events, newest first. See "Recent" below. |
 | `usage` | `{ days: [{ date, tokens }], sessions, tokens, tokensScope, splitLabel, split: [{ name, pct }], limits? }` | *owner*: only in the owner feed; the public feed has no `usage` field at all, see "Usage" below. `date` is `YYYY-MM-DD`. `tokensScope` says what the numbers count: `sessions on the agent VM only`. `split` is `[]` and `splitLabel` `by repo: not known yet` until the exporter can tell repos apart. `limits`: see "Plan limits" below. |
+| `vmUpdate` | `{ state, mode, requestShort, installedShort, reason, checkedAt, look, marker, text }` | *owner*: only in the owner feed; the public feed has no `vmUpdate` field at all. The VM 100 updater's state, see "VM 100 update" below. |
 | `thread` | `{ title, url \| null, messages: [{ at, role, who, text }] }` | One finished task: the newest merged pull request. A public repo's story that names a private repo (in its title or a comment) is skipped for the next newest, with one log line. Text *owner*. |
-| `health` | `[{ name, ok, text }]` | Server tiles. Details *owner*. |
+| `health` | `[{ name, ok, text }]` | Server tiles: one per Healthchecks check, except `vm 100 update message` (exactly that name), which sends the updater's approval message and goes down after every message by design. Details *owner*. |
 
 ### Status
 
@@ -182,7 +183,7 @@ order):
 | `open` | An issue with the label whose newest bot comment is the hand-off (its first line starts with `READY TO MERGE:`), that hand-off has a compare link, and no pull request is open for it yet | `Open the pull request for` | `Open PR` | the link from the hand-off, exactly as written (see below) |
 | `step` | An issue with the label whose newest bot comment is the hand-off, and that hand-off has a `Your steps:` block (see below): its first step GitHub doesn't show as done. It takes the place of the issue's `open` or `merge` row. It may have a second button, `lookFirst` (see "Look first" below). | the step's own words from the hand-off; `meta` is `step <n> of <count> in the hand-off on <repo>#<n> — <title>` | `Open` | the step's link (see below) |
 | `answer` | Anything with the label whose newest bot comment is not the hand-off | `Answer <repo>#<n> — <first line of that comment>` (the item's title when the bot has no comment); `meta` is the item's title | `Answer` | the bot's newest comment (the item if there is none) |
-| `install` | An issue with the label `needs-install` that is closed (the merge closed it), or a pull request with that label that is merged. An open one gives no row yet: the install comes after the merge. Only one at a time (see below). `meta` says what ends the row: `… post your report starting with "Installed" (or "Install failed" if it didn't work) on <repo>#<n>`. | `Desktop session: install <repo>#<n>` (`and <repo>#<n>` for each item it also covers) | `Runbook` | the runbook step from the bot (see below) |
+| `install` | An issue with the label `needs-install` that is closed (the merge closed it), or a pull request with that label that is merged. An open one gives no row yet: the install comes after the merge. Only one at a time (see below). By hand, `meta` says what ends the row: `… post your report starting with "Installed" (or "Install failed" if it didn't work) on <repo>#<n>`. Through the VM 100 updater, see "Installs through the updater" below. | by hand: `Desktop session: install <repo>#<n> by hand` (`and <repo>#<n>` for each item it also covers, before `by hand`); through the updater: `VM 100 updater: install <repo>#<n>` | by hand: `Runbook`; through the updater: `null` | by hand: the runbook step from the bot (see below); through the updater: `null` |
 | `drag` | One of the top 2 cards in the board's Backlog column whose "blocked by" issues are all closed | `Drag <repo>#<n> to Ready` | `Board` | the board |
 
 A row without a link has `url` and `action` `null`: no button rather than a
@@ -235,6 +236,42 @@ link the desk made up.
   page (up to 100) of those from the last 30 days. A report outside that
   leaves the row until the Secretary takes the label off. The desk reads
   the report at the webhook for the comment, or at the next poll.
+
+- **Installs through the updater.** Every install is by hand, with the row
+  and the report above, unless **all** of these hold; then the VM 100
+  updater installs it, and the item leaves its row without a report:
+  1. the item is in `vanoorschot-dev/assistant`;
+  2. the bot's newest hand-off on it (a comment by the bot whose first line
+     starts with `READY TO MERGE:`) has a line exactly `Install by: updater`
+     directly below its `Install:` line. Only the bot's own comment counts,
+     never anyone else's, and only its newest hand-off;
+  3. its merged pull request is found: for a pull request with the label,
+     itself; for an issue, the one on the hand-off's `Merge here:` line (in
+     the same repo), or else the only merged one from the branch of the
+     hand-off's compare link, and its description must close the issue.
+     Its merge commit comes from GitHub's API, never from a comment;
+  4. every file that pull request changed, and every file it renamed one
+     from (GitHub's list of its files, all pages, which must be as long as
+     GitHub's own count of changed files, so a list that may be cut off is
+     refused), is the updater's own file
+     `projects/agent-factory/results/doorbell/secretary-doorbell`, a file
+     ending in `.md`, or a test
+     `projects/agent-factory/results/doorbell/test_*.py`. This list is
+     fixed in the desk's code, never taken from a hand-off or the repo;
+  5. the update state (see "VM 100 update") is not unknown, and GitHub's
+     compare of `<merge commit>...<installedCommit>` says `ahead` or
+     `identical`: the installed commit contains the merge commit.
+
+  When 1–4 hold and GitHub says 5 doesn't yet (`behind` or `diverged`), the
+  row is `VM 100 updater: install <repo>#<n> — <title>`, with `meta`
+  `goes through the VM 100 updater: it waits for your passkey approval in
+  its message; the row leaves once the updater reports it installed`, and
+  no button: the approval is in the updater's message, never on the desk.
+  In every other case (a check fails, GitHub doesn't answer, the state is
+  unknown) the row is by hand. A row for several items of the same runbook
+  goes through the updater only when every one of them does. The compare
+  is asked once per merge commit and installed commit: after a poll, a
+  webhook, or a new state from the updater.
 
 - **The gate decides which pull requests are shown**, not whether to merge:
   green only says the Secretary handed off this commit, so `meta` sends
@@ -372,6 +409,50 @@ link the desk made up.
   `since` use the same rows. The public feed has no rows, no `fixing` or
   `held` lines, no step text and no links.
 
+### VM 100 update
+
+`vmUpdate` is in the owner feed only. The public feed, the public stream and
+the starting feed have no `vmUpdate` field, no empty one, and no push when
+the state changes. It comes from the updater itself (`docs/ingest.md` in
+agent-desk, "The VM 100 update state"), and is information only: the page
+shows no button for it, and nothing in it is a code, a link or a commit
+title.
+
+- `state`: one of the updater's seven states, or `unknown` when none came,
+  or the last one was checked more than 5 minutes ago or more than 1 minute
+  ahead of the desk's clock. An unknown state has `mode`, `requestShort`,
+  `installedShort`, `reason` and `checkedAt` `null`, and never says
+  installed.
+- `mode`: `install`, `dry-run`, `test` or `null`, as sent.
+- `requestShort`, `installedShort`: the first 7 characters of the request's
+  and the installed commit, or `null`.
+- `reason`: the updater's reason code, or `null`.
+- `checkedAt`: when the updater last confirmed this state, or `null`.
+- `look`: how the page draws it: `grey`, `quiet`, `amber`, `neutral` or
+  `red`.
+- `marker`: `test` or `dry run` for those modes (not with `idle`), else
+  `null`. The page shows it clearly: a test or dry run must never look like
+  an install. Its `text` starts with `TEST · ` or `DRY RUN · ` too.
+- `text`: the line to show, ready made (clock times in `TIME_ZONE`):
+
+| `state` | `look` | `text` |
+|---|---|---|
+| `unknown` | `grey` | `VM 100 update: state unknown` |
+| `idle` | `quiet` | `VM 100 update: nothing waiting` |
+| `waiting`, mode `install` | `amber` | `A VM 100 update waits for your passkey: check the code and the commit list in the message before you approve · request 0123456` (no card title: one request can hold the commits of several cards) |
+| `waiting`, mode `test` or `dry-run` | `amber` | `TEST · A VM 100 test run (not an install) waits for your passkey: …` or `DRY RUN · A VM 100 dry run (not an install) waits for your passkey: …` |
+| `installing` | `neutral` | `VM 100 update: installing` |
+| `installed` | `quiet` | `VM 100 update: installed 89abcde (as of 09:00)` |
+| `failed` | `red` | `VM 100 update failed: <reason>` |
+| `put_back` | `red` | `VM 100 update put back: <reason>` |
+| `cancelled` | `quiet` | `VM 100 update cancelled: <reason> (09:00)` |
+
+`<reason>` is a few fixed words per code: `check_failed` the checks failed,
+`check_not_started` the checks did not start, `answer_refused` the approval
+was refused, `expired` the request expired, `master_changed` master changed
+in the meantime, `unreachable` something could not be reached, `other`
+another reason, and `no reason given` without one.
+
 ### Recent
 
 What the agents just did, from their events: `who` is `assistant`,
@@ -440,13 +521,25 @@ most likely include use in the Claude app too (not checked yet).
      in a quiet hour. The page doesn't decide anything else about privacy:
      what it gets, it draws.
   2. Server: one small block per `health` item, on one line.
-  3. "Your next step" (owner feed, only when `waiting` has rows): per row
+  3. VM 100 update (owner feed only, `src/agent-desk/vmUpdate.js`): one
+     line with the feed's `text`, coloured by `look` (grey, quiet, amber,
+     neutral or red; a `look` the page doesn't know is grey). A `marker`
+     (`test` or `dry run`) is shown in capitals before the text and the
+     block gets a dashed border, so a test or dry run never looks like an
+     install. A `state` that is `unknown`, that the page doesn't know, or
+     that comes without `text` is drawn as `VM 100 update: state unknown`
+     in grey, whatever else the feed sends, so it never says installed.
+     Text only: no button and no link. Left out when the feed has no
+     `vmUpdate` (the public feed, or an older one), and always with the
+     public feed, also should it ever send one.
+  4. "Your next step" (owner feed, only when `waiting` has rows): per row
      `title`, then `meta` and how long it waits (`at`), and a button with
      `action` to `url`. A row with `lookFirst` gets a quieter "Look first"
      button before that one. `kind` only styles the row (`drag` is
-     quieter).
-  4. The overview map (`map`), without a heading.
-  5. The flow (`map.flow` with `map.agents`): one card per role, without a
+     quieter). An install through the VM 100 updater has no link, so no
+     button.
+  5. The overview map (`map`), without a heading.
+  6. The flow (`map.flow` with `map.agents`): one card per role, without a
      visible heading (screen readers get the name "The flow"). With the
      owner feed, the Secretary's card ends with her `held` lines under
      "ON HOLD" (`src/components/AgentHeldList.vue`), quieter than "Your
@@ -454,12 +547,12 @@ most likely include use in the Claude app too (not checked yet).
      `url` (see "Drawing next steps safely"). Left out when `held` is
      empty or missing, and always with the public feed, also should it
      ever send lines. The homepage card never draws them.
-  6. The five number tiles (`stats`).
-  7. Activity (`activity`) and tokens per day (`usage.days`) side by side;
+  7. The five number tiles (`stats`).
+  8. Activity (`activity`) and tokens per day (`usage.days`) side by side;
      the tokens say "agent VM only" and that chats in the Claude app and
      sessions on the PC are not counted. Without `usage` (the public feed)
      the tokens panel is left out and activity takes the row.
-  8. A footnote: which feed this is and when it was made.
+  9. A footnote: which feed this is and when it was made.
 - **Drawing next steps safely:** `title` and `meta` may quote text by
   strangers (an issue title, a comment's first line), so they are drawn as
   text, never as HTML (`{{ }}`, not `v-html`). A row gets a button only for
@@ -512,15 +605,19 @@ most likely include use in the Claude app too (not checked yet).
   `usage.limits` still works.
 - **Fields the page doesn't use** (the feed may keep sending them):
   `status` and `latest` (only the homepage card uses them, see above),
-  `waitingNotShown`, `fixing`, `thread`, and in `usage` the fields
-  `sessions`, `tokens`, `tokensScope`, `splitLabel` and `split`.
+  `waitingNotShown`, `fixing`, `thread`, in `usage` the fields
+  `sessions`, `tokens`, `tokensScope`, `splitLabel` and `split`, and in
+  `vmUpdate` the fields `mode`, `requestShort`, `installedShort`, `reason`
+  and `checkedAt` (its `text` already says what they hold).
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
   the server; the mock has only the fields the desk uses. On `/agents`:
-  `?viewer=owner` shows the full feed (next steps of each kind, one without
-  a link, a step with a "Look first" picture, tokens per day and the
-  limits; the public mock has no `usage`),
+  `?viewer=owner` shows the full feed (next steps of each kind, an install
+  by hand and one through the VM 100 updater, both without a link, a step
+  with a "Look first" picture, tokens per day, the limits and a VM 100
+  update waiting; the public mock has no `usage` and no `vmUpdate`),
   `?scene=quiet` the other states (nothing
   waiting, a stale reviewer, the builder testing, no news from the
-  Secretary, both limits unknown, no recent events), `?live=0` the grey
+  Secretary, both limits unknown, the VM 100 update state unknown, no
+  recent events), `?live=0` the grey
   "reconnecting" pill. A build with `VITE_AGENT_DESK_MOCK=1` also uses the
   mock (for previews only, never for the live site).
