@@ -135,17 +135,10 @@ function sceneHeld(scene, at) {
 }
 
 // Owner feed only: the public feed has no `vmUpdate` field at all.
-function sceneVmUpdate(scene, at) {
-  if (scene === 'quiet') {
-    return { state: 'unknown', mode: null, requestShort: null, installedShort: null, reason: null, checkedAt: null, look: 'grey', marker: null, text: 'VM 100 update: state unknown' }
-  }
+function sceneVmUpdate(scene) {
+  if (scene === 'quiet') return { state: 'unknown', look: 'grey', marker: null, text: 'VM 100 update: state unknown' }
   return {
     state: 'waiting',
-    mode: 'install',
-    requestShort: '0123456',
-    installedShort: '89abcde',
-    reason: null,
-    checkedAt: at(1),
     look: 'amber',
     marker: null,
     text: 'A VM 100 update waits for your passkey: check the code and the commit list in the message before you approve · request 0123456'
@@ -246,7 +239,7 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
 
     // Owner feed only, as the server does: usage numbers are not for public view.
     ...(owner ? { usage: { days, limits: sceneLimits(scene, at) } } : {}),
-    ...(owner ? { vmUpdate: sceneVmUpdate(scene, at) } : {}),
+    ...(owner ? { vmUpdate: sceneVmUpdate(scene) } : {}),
 
     health: [
       { name: priv('VM 102 web', 'web'), ok: true, text: priv('up · last ping 2 min ago', 'running') },
