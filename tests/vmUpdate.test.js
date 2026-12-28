@@ -10,6 +10,14 @@ describe('vmUpdateLine', () => {
     expect(vmUpdateLine({ ...failed, state: 'waiting', look: 'amber', marker: 'dry run', text: 'DRY RUN · …' }, true)).toMatchObject({ marker: 'dry run' })
   })
 
+  it('leaves the marker\'s own prefix out of the text, as the badge says it, and keeps any other text', () => {
+    const waiting = { state: 'waiting', look: 'amber' }
+    expect(vmUpdateLine({ ...waiting, marker: 'test', text: 'TEST · A VM 100 test run (not an install) waits' }, true).text).toBe('A VM 100 test run (not an install) waits')
+    expect(vmUpdateLine({ ...waiting, marker: 'dry run', text: 'DRY RUN · A VM 100 dry run (not an install) waits' }, true).text).toBe('A VM 100 dry run (not an install) waits')
+    expect(vmUpdateLine({ ...waiting, marker: 'test', text: 'DRY RUN · other' }, true).text).toBe('DRY RUN · other')
+    expect(vmUpdateLine({ ...waiting, marker: null, text: 'TEST · as sent' }, true).text).toBe('TEST · as sent')
+  })
+
   it('gives nothing to a visitor, or without the key', () => {
     expect(vmUpdateLine(failed, false)).toBeNull()
     for (const missing of [undefined, null, 'waiting']) expect(vmUpdateLine(missing, true)).toBeNull()
