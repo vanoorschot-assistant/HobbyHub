@@ -53,6 +53,13 @@
         </div>
       </section>
 
+      <!-- Text only, no button or link: the approval is in the updater's own message. -->
+      <section v-if="vmUpdate" class="vm-update" :class="[vmUpdate.look, { marked: vmUpdate.marker }]" aria-label="VM 100 update">
+        <span class="dot" aria-hidden="true"></span>
+        <b v-if="vmUpdate.marker" class="vm-update-marker">{{ vmUpdate.marker }}</b>
+        <span class="vm-update-text">{{ vmUpdate.text }}</span>
+      </section>
+
       <section v-if="owner && steps.length" class="next-steps" aria-labelledby="next-step-heading">
         <h2 id="next-step-heading">Your next step</h2>
         <div v-for="s in steps" :key="s.key" class="step" :class="s.kind">
@@ -137,6 +144,7 @@ import { limitLine } from '../agent-desk/limits'
 import { heldLines, nextStepRows } from '../agent-desk/nextSteps'
 import { useNow } from '../agent-desk/now'
 import { FEED_URL, ago, clock, dayClock, livePill, percent, useAgentDesk } from '../agent-desk/useAgentDesk'
+import { vmUpdateLine } from '../agent-desk/vmUpdate'
 
 const { feed, state, connection } = useAgentDesk()
 
@@ -152,6 +160,9 @@ const steps = computed(() => nextStepRows(feed.value.waiting))
 // The Secretary's held lines, for the owner only: the public feed sends `[]`,
 // and should it ever send lines, they are still not drawn.
 const held = computed(() => (owner.value ? heldLines(feed.value.held) : []))
+// null leaves the block out: the public feed has no `vmUpdate`, and should it
+// ever send one, it is still not drawn.
+const vmUpdate = computed(() => vmUpdateLine(feed.value.vmUpdate, owner.value))
 // null leaves the tokens panel out.
 const days = computed(() => (usage.value ? (usage.value.days ?? []) : null))
 
@@ -479,6 +490,83 @@ function shortDate(iso) {
 .dot.bad {
   background: #f87171;
   box-shadow: 0 0 6px #f87171;
+}
+
+/* VM 100 update (owner view only): the feed's `look` picks the colour */
+.vm-update {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.72rem;
+}
+
+.vm-update-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vm-update.grey {
+  color: var(--text-subtle);
+}
+
+.vm-update.grey .dot {
+  background: var(--text-subtle);
+  box-shadow: none;
+}
+
+.vm-update.quiet {
+  color: var(--text-muted);
+}
+
+.vm-update.quiet .dot {
+  background: var(--line);
+  box-shadow: none;
+}
+
+.vm-update.neutral {
+  color: var(--text-strong);
+}
+
+.vm-update.amber {
+  color: #fde68a;
+  background: var(--waiting-bg);
+  border-color: var(--waiting-line);
+}
+
+.vm-update.amber .dot {
+  background: var(--waiting);
+  box-shadow: 0 0 6px var(--waiting);
+}
+
+.vm-update.red {
+  color: #fecaca;
+  background: #1a0b0b;
+  border-color: #7f1d1d;
+}
+
+.vm-update.red .dot {
+  background: #f87171;
+  box-shadow: 0 0 6px #f87171;
+}
+
+/* a test or dry run: dashed, with its marker in front, so it never looks like an install */
+.vm-update.marked {
+  border-style: dashed;
+}
+
+.vm-update-marker {
+  flex: 0 0 auto;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
 /* your next step (owner view only) */
