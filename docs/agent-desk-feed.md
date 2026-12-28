@@ -183,7 +183,7 @@ order):
 | `open` | An issue with the label whose newest bot comment is the hand-off (its first line starts with `READY TO MERGE:`), that hand-off has a compare link, and no pull request is open for it yet | `Open the pull request for` | `Open PR` | the link from the hand-off, exactly as written (see below) |
 | `step` | An issue with the label whose newest bot comment is the hand-off, and that hand-off has a `Your steps:` block (see below): its first step GitHub doesn't show as done. It takes the place of the issue's `open` or `merge` row. It may have a second button, `lookFirst` (see "Look first" below). | the step's own words from the hand-off; `meta` is `step <n> of <count> in the hand-off on <repo>#<n> — <title>` | `Open` | the step's link (see below) |
 | `answer` | Anything with the label whose newest bot comment is not the hand-off | `Answer <repo>#<n> — <first line of that comment>` (the item's title when the bot has no comment); `meta` is the item's title | `Answer` | the bot's newest comment (the item if there is none) |
-| `install` | An issue with the label `needs-install` that is closed (the merge closed it), or a pull request with that label that is merged. An open one gives no row yet: the install comes after the merge. Only one at a time (see below). By hand, `meta` says what ends the row: `… post your report starting with "Installed" (or "Install failed" if it didn't work) on <repo>#<n>`. Through the VM 100 updater, see "Installs through the updater" below. | by hand: `Desktop session: install <repo>#<n> by hand` (`and <repo>#<n>` for each item it also covers, before `by hand`); through the updater: `VM 100 updater: install <repo>#<n>` | by hand: `Runbook`; through the updater: `null` | by hand: the runbook step from the bot (see below); through the updater: `null` |
+| `install` | An issue with the label `needs-install` that is closed (the merge closed it), or a pull request with that label that is merged. An open one gives no row yet: the install comes after the merge. Only one at a time (see below). By hand, `meta` says what ends the row: `… post your report starting with "Installed" (or "Install failed" if it didn't work) on <repo>#<n>`. Through the VM 100 updater, see "Installs through the updater" below. | by hand: `Desktop session: install <repo>#<n> by hand` (`and <repo>#<n>` for each item it also covers, before `by hand`); through the updater: `VM 100 updater: install <repo>#<n>` | by hand, and a version the updater put back: `Runbook`; waiting for the updater: `null` | by hand, and a version the updater put back: the runbook step from the bot (see below); waiting for the updater: `null` |
 | `drag` | One of the top 2 cards in the board's Backlog column whose "blocked by" issues are all closed | `Drag <repo>#<n> to Ready` | `Board` | the board |
 
 A row without a link has `url` and `action` `null`: no button rather than a
@@ -262,16 +262,36 @@ link the desk made up.
      compare of `<merge commit>...<installedCommit>` says `ahead` or
      `identical`: the installed commit contains the merge commit.
 
+  **Once done, it stays done.** The moment all five held, the desk records
+  the item (repo, number, merge commit) in `updater-installs.json` in its
+  data folder (`docs/ingest.md` in agent-desk), and from then on it has no
+  row, whatever the live state says (unknown after a restart of the desk
+  or while VM 100 is down) and also when the hand-off is no longer among
+  the comments read (after 30 days). The record no longer counts when
+  `needs-install` is set again after it, or when the item names another
+  merge commit: then the rows below apply again. A missing or unreadable
+  file is nothing recorded.
+
   When 1–4 hold and GitHub says 5 doesn't yet (`behind` or `diverged`), the
   row is `VM 100 updater: install <repo>#<n> — <title>`, with `meta`
   `goes through the VM 100 updater: it waits for your passkey approval in
   its message; the row leaves once the updater reports it installed`, and
   no button: the approval is in the updater's message, never on the desk.
+  While the state is `put_back` and GitHub's compare says its
+  `requestCommit` contains the merge commit (this version was the one put
+  back), the updater won't ask for it again: `meta` is then
+  `the VM 100 updater put this version back and will not ask for it again;
+  see the runbook`, with the `Runbook` button of the hand-off's runbook
+  step (none without one).
   In every other case (a check fails, GitHub doesn't answer, the state is
   unknown) the row is by hand. A row for several items of the same runbook
-  goes through the updater only when every one of them does. The compare
-  is asked once per merge commit and installed commit: after a poll, a
+  goes through the updater only when every one of them does. The compares
+  are asked once per merge commit and commit of the state: after a poll, a
   webhook, or a new state from the updater.
+
+  The public feed has no rows, and its count `stats.waiting` uses only the
+  recorded installs, never the live state: it doesn't change when the
+  state turns unknown, so it can't tell whether the updater is alive.
 
 - **The gate decides which pull requests are shown**, not whether to merge:
   green only says the Secretary handed off this commit, so `meta` sends
@@ -442,10 +462,10 @@ title.
 | `waiting`, mode `install` | `amber` | `A VM 100 update waits for your passkey: check the code and the commit list in the message before you approve · request 0123456` (no card title: one request can hold the commits of several cards) |
 | `waiting`, mode `test` or `dry-run` | `amber` | `TEST · A VM 100 test run (not an install) waits for your passkey: …` or `DRY RUN · A VM 100 dry run (not an install) waits for your passkey: …` |
 | `installing` | `neutral` | `VM 100 update: installing` |
-| `installed` | `quiet` | `VM 100 update: installed 89abcde (as of 09:00)` |
+| `installed` | `quiet` | `VM 100 update: installed 89abcde (checked 09:00)`: the time the updater last checked the state (`checkedAt`), not when it installed |
 | `failed` | `red` | `VM 100 update failed: <reason>` |
 | `put_back` | `red` | `VM 100 update put back: <reason>` |
-| `cancelled` | `quiet` | `VM 100 update cancelled: <reason> (09:00)` |
+| `cancelled` | `quiet` | `VM 100 update cancelled: <reason> (checked 09:00)` |
 
 `<reason>` is a few fixed words per code: `check_failed` the checks failed,
 `check_not_started` the checks did not start, `answer_refused` the approval
@@ -526,9 +546,11 @@ most likely include use in the Claude app too (not checked yet).
      neutral or red; a `look` the page doesn't know is grey). A `marker`
      (`test` or `dry run`) is shown in capitals before the text and the
      block gets a dashed border, so a test or dry run never looks like an
-     install. A `state` that is `unknown`, that the page doesn't know, or
-     that comes without `text` is drawn as `VM 100 update: state unknown`
-     in grey, whatever else the feed sends, so it never says installed.
+     install; the text then leaves out its own `TEST · ` or `DRY RUN · `
+     at the start, so the marker shows once. A `state` that is `unknown`,
+     that the page doesn't know, or that comes without `text` is drawn as
+     `VM 100 update: state unknown` in grey, whatever else the feed sends,
+     so it never says installed.
      Text only: no button and no link. Left out when the feed has no
      `vmUpdate` (the public feed, or an older one), and always with the
      public feed, also should it ever send one.
@@ -536,7 +558,8 @@ most likely include use in the Claude app too (not checked yet).
      `title`, then `meta` and how long it waits (`at`), and a button with
      `action` to `url`. A row with `lookFirst` gets a quieter "Look first"
      button before that one. `kind` only styles the row (`drag` is
-     quieter). An install through the VM 100 updater has no link, so no
+     quieter). An install waiting for the VM 100 updater has no link, so
+     no button; one whose version the updater put back has its `Runbook`
      button.
   5. The overview map (`map`), without a heading.
   6. The flow (`map.flow` with `map.agents`): one card per role, without a
@@ -612,7 +635,8 @@ most likely include use in the Claude app too (not checked yet).
 - **Development** (`npm run dev`) uses `src/agent-desk/mock.js` instead of
   the server; the mock has only the fields the desk uses. On `/agents`:
   `?viewer=owner` shows the full feed (next steps of each kind, an install
-  by hand and one through the VM 100 updater, both without a link, a step
+  by hand and one waiting for the VM 100 updater, both without a link, one
+  the updater put back with its runbook button, a step
   with a "Look first" picture, tokens per day, the limits and a VM 100
   update waiting; the public mock has no `usage` and no `vmUpdate`),
   `?scene=quiet` the other states (nothing

@@ -59,8 +59,8 @@ function sceneRecent(scene, at, priv) {
 
 // Sebastiaan's next steps, one of each kind; the step has a picture to look
 // at first (a second button); the install by hand has no runbook step, and
-// the one through the VM 100 updater never has a button, so neither has a
-// link.
+// the one waiting for the VM 100 updater never has a button, so neither has
+// a link; the one the updater put back has its runbook button.
 function sceneWaiting(scene, at) {
   if (scene === 'quiet') return []
   return [
@@ -104,6 +104,14 @@ function sceneWaiting(scene, at) {
       at: at(20),
       url: null,
       action: null
+    },
+    {
+      kind: 'install',
+      title: 'VM 100 updater: install assistant#911 — Example task H',
+      meta: 'the VM 100 updater put this version back and will not ask for it again; see the runbook',
+      at: at(400),
+      url: 'https://github.com/vanoorschot-dev/assistant/blob/master/projects/example/runbook.md#step-2',
+      action: 'Runbook'
     },
     {
       kind: 'drag',

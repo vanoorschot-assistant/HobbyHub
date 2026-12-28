@@ -302,10 +302,20 @@ describe('the install rows', () => {
     expect(withClasses(html, 'step-action')).toBe(0)
   })
 
-  it('has both kinds in the owner sample data', async () => {
+  it('draws an updater install whose version was put back with its runbook button', async () => {
+    const meta = 'the VM 100 updater put this version back and will not ask for it again; see the runbook'
+    const html = await render(ownerWith({ waiting: [install('VM 100 updater: install assistant#903 — Example', meta, RUNBOOK, 'Runbook')] }))
+    expect(html).toContain('VM 100 updater: install assistant#903 — Example')
+    expect(html).toContain(meta)
+    expect(html).toContain(`<a href="${RUNBOOK}" class="step-action" target="_blank" rel="noopener noreferrer">Runbook</a>`)
+    expect(withClasses(html, 'step-action')).toBe(1)
+  })
+
+  it('has each kind in the owner sample data, a put-back one with its runbook button', async () => {
     const html = await render(mockFeed('owner'))
     expect(html).toContain('install assistant#904 by hand')
     expect(html).toContain('VM 100 updater: install assistant#910')
+    expect(html).toMatch(/VM 100 updater: install assistant#911 — [\s\S]*?put this version back[\s\S]*?>Runbook<\/a>/)
   })
 })
 
@@ -329,10 +339,10 @@ describe('the VM 100 update block', () => {
     ['idle', vmUpdate('idle', 'quiet', 'VM 100 update: nothing waiting', { mode: null })],
     ['waiting', vmUpdate('waiting', 'amber', 'A VM 100 update waits for your passkey: check the code and the commit list in the message before you approve · request 0123456', { requestShort: '0123456' })],
     ['installing', vmUpdate('installing', 'neutral', 'VM 100 update: installing')],
-    ['installed', vmUpdate('installed', 'quiet', 'VM 100 update: installed 89abcde (as of 09:00)', { installedShort: '89abcde' })],
+    ['installed', vmUpdate('installed', 'quiet', 'VM 100 update: installed 89abcde (checked 09:00)', { installedShort: '89abcde' })],
     ['failed', vmUpdate('failed', 'red', 'VM 100 update failed: the checks failed', { reason: 'check_failed' })],
     ['put_back', vmUpdate('put_back', 'red', 'VM 100 update put back: something could not be reached', { reason: 'unreachable' })],
-    ['cancelled', vmUpdate('cancelled', 'quiet', 'VM 100 update cancelled: the request expired (09:00)', { reason: 'expired' })]
+    ['cancelled', vmUpdate('cancelled', 'quiet', 'VM 100 update cancelled: the request expired (checked 09:00)', { reason: 'expired' })]
   ]
   const TEST = vmUpdate('waiting', 'amber', 'TEST · A VM 100 test run (not an install) waits for your passkey: check the code and the commit list in the message before you approve', { mode: 'test', marker: 'test' })
   const DRY_RUN = vmUpdate('waiting', 'amber', 'DRY RUN · A VM 100 dry run (not an install) waits for your passkey: check the code and the commit list in the message before you approve', { mode: 'dry-run', marker: 'dry run' })
@@ -356,13 +366,15 @@ describe('the VM 100 update block', () => {
   })
 
   it.each([
-    ['test', TEST, 'TEST · A VM 100 test run (not an install)'],
-    ['dry run', DRY_RUN, 'DRY RUN · A VM 100 dry run (not an install)']
-  ])('marks a waiting %s so it never looks like an install', async (marker, u, start) => {
+    ['test', TEST, 'TEST', 'A VM 100 test run (not an install)'],
+    ['dry run', DRY_RUN, 'DRY RUN', 'A VM 100 dry run (not an install)']
+  ])('marks a waiting %s once, so it never looks like an install', async (marker, u, prefix, start) => {
     const html = await render(ownerWith({ vmUpdate: u }))
     expect(withClasses(html, 'vm-update', 'amber', 'marked')).toBe(1)
     expect(block(html)).toContain(`<b class="vm-update-marker">${marker}</b>`)
-    expect(block(html)).toContain(start)
+    // the badge says it; the text no longer starts with it too
+    expect(block(html)).toContain(`<span class="vm-update-text">${start}`)
+    expect(block(html)).not.toContain(prefix)
     expect(block(html).indexOf('vm-update-marker')).toBeLessThan(block(html).indexOf('vm-update-text'))
   })
 
