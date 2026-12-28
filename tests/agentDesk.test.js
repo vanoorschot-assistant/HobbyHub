@@ -93,6 +93,11 @@ describe('mock feed', () => {
       expect(mockFeed('public', scene)).not.toHaveProperty('usage')
     }
   })
+  it('sends the VM 100 update state in the owner feed only, as the server does', () => {
+    expect(mockFeed('owner').vmUpdate).toMatchObject({ state: 'waiting', look: 'amber' })
+    expect(mockFeed('owner', 'quiet').vmUpdate).toMatchObject({ state: 'unknown', look: 'grey' })
+    for (const scene of ['busy', 'quiet']) expect(mockFeed('public', scene)).not.toHaveProperty('vmUpdate')
+  })
   it('shows them in the owner feed', () => {
     const owner = mockFeed('owner')
     expect(JSON.stringify(owner)).toContain('link-pilot')

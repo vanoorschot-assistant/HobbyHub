@@ -282,6 +282,135 @@ describe('your next step', () => {
   })
 })
 
+describe('the install rows', () => {
+  const install = (title, meta, url, action) => ({ kind: 'install', title, meta, at: inMinutes(-10), url, action })
+  const RUNBOOK = 'https://github.com/vanoorschot-dev/assistant/blob/master/runbook.md#step-3'
+
+  it('says "by hand" on a hand install, with its runbook button', async () => {
+    const html = await render(ownerWith({ waiting: [install('Desktop session: install assistant#901 by hand — Example', 'install it on the VM, then post your report', RUNBOOK, 'Runbook')] }))
+    expect(html).toContain('Desktop session: install assistant#901 by hand — Example')
+    expect(html).toContain(`<a href="${RUNBOOK}" class="step-action" target="_blank" rel="noopener noreferrer">Runbook</a>`)
+  })
+
+  it('draws an updater install with its wording and no button', async () => {
+    const meta = 'goes through the VM 100 updater: it waits for your passkey approval in its message; the row leaves once the updater reports it installed'
+    const html = await render(ownerWith({ waiting: [install('VM 100 updater: install assistant#902 — Example', meta, null, null)] }))
+    expect(withClasses(html, 'step', 'install')).toBe(1)
+    expect(html).toContain('VM 100 updater: install assistant#902 — Example')
+    expect(html).toContain(meta)
+    expect(withClasses(html, 'step-actions')).toBe(0)
+    expect(withClasses(html, 'step-action')).toBe(0)
+  })
+
+  it('has both kinds in the owner sample data', async () => {
+    const html = await render(mockFeed('owner'))
+    expect(html).toContain('install assistant#904 by hand')
+    expect(html).toContain('VM 100 updater: install assistant#910')
+  })
+})
+
+describe('the VM 100 update block', () => {
+  // As the feed sends it (docs/agent-desk-feed.md, "VM 100 update").
+  const vmUpdate = (state, look, text, more = {}) => ({
+    state,
+    mode: 'install',
+    requestShort: null,
+    installedShort: null,
+    reason: null,
+    checkedAt: inMinutes(-1),
+    look,
+    marker: null,
+    text,
+    ...more
+  })
+  const UNKNOWN = vmUpdate('unknown', 'grey', 'VM 100 update: state unknown', { mode: null, checkedAt: null })
+  const STATES = [
+    ['unknown', UNKNOWN],
+    ['idle', vmUpdate('idle', 'quiet', 'VM 100 update: nothing waiting', { mode: null })],
+    ['waiting', vmUpdate('waiting', 'amber', 'A VM 100 update waits for your passkey: check the code and the commit list in the message before you approve · request 0123456', { requestShort: '0123456' })],
+    ['installing', vmUpdate('installing', 'neutral', 'VM 100 update: installing')],
+    ['installed', vmUpdate('installed', 'quiet', 'VM 100 update: installed 89abcde (as of 09:00)', { installedShort: '89abcde' })],
+    ['failed', vmUpdate('failed', 'red', 'VM 100 update failed: the checks failed', { reason: 'check_failed' })],
+    ['put_back', vmUpdate('put_back', 'red', 'VM 100 update put back: something could not be reached', { reason: 'unreachable' })],
+    ['cancelled', vmUpdate('cancelled', 'quiet', 'VM 100 update cancelled: the request expired (09:00)', { reason: 'expired' })]
+  ]
+  const TEST = vmUpdate('waiting', 'amber', 'TEST · A VM 100 test run (not an install) waits for your passkey: check the code and the commit list in the message before you approve', { mode: 'test', marker: 'test' })
+  const DRY_RUN = vmUpdate('waiting', 'amber', 'DRY RUN · A VM 100 dry run (not an install) waits for your passkey: check the code and the commit list in the message before you approve', { mode: 'dry-run', marker: 'dry run' })
+
+  const block = (html) => {
+    const start = html.indexOf('aria-label="VM 100 update"')
+    return start < 0 ? '' : html.slice(html.lastIndexOf('<section', start), html.indexOf('</section>', start))
+  }
+
+  it.each(STATES)('draws the %s state in its look, with the feed\'s text', async (state, u) => {
+    const html = await render(ownerWith({ vmUpdate: u }))
+    expect(withClasses(html, 'vm-update', u.look)).toBe(1)
+    expect(withClasses(html, 'vm-update', 'marked')).toBe(0)
+    expect(block(html)).toContain(`<span class="vm-update-text">${u.text}</span>`)
+    expect(block(html)).not.toContain('vm-update-marker')
+  })
+
+  it('has a colour for each look: grey, quiet, amber, neutral and red', () => {
+    const css = readFileSync(new URL('../src/views/AgentsView.vue', import.meta.url), 'utf8')
+    for (const look of ['grey', 'quiet', 'amber', 'neutral', 'red']) expect(css).toContain(`.vm-update.${look} {`)
+  })
+
+  it.each([
+    ['test', TEST, 'TEST · A VM 100 test run (not an install)'],
+    ['dry run', DRY_RUN, 'DRY RUN · A VM 100 dry run (not an install)']
+  ])('marks a waiting %s so it never looks like an install', async (marker, u, start) => {
+    const html = await render(ownerWith({ vmUpdate: u }))
+    expect(withClasses(html, 'vm-update', 'amber', 'marked')).toBe(1)
+    expect(block(html)).toContain(`<b class="vm-update-marker">${marker}</b>`)
+    expect(block(html)).toContain(start)
+    expect(block(html).indexOf('vm-update-marker')).toBeLessThan(block(html).indexOf('vm-update-text'))
+  })
+
+  it('never says "installed" for an unknown state, also when the feed\'s text does', async () => {
+    for (const u of [UNKNOWN, { ...UNKNOWN, text: 'VM 100 update: installed 89abcde', look: 'quiet', installedShort: '89abcde' }, { ...UNKNOWN, state: 'something new' }]) {
+      const text = block(await render(ownerWith({ vmUpdate: u })))
+      expect(text).toContain('VM 100 update: state unknown')
+      expect(withClasses(text, 'vm-update', 'grey')).toBe(1)
+      expect(text).not.toMatch(/installed/i)
+    }
+  })
+
+  it('has no button or link, in any state', async () => {
+    for (const [, u] of [...STATES, ['test', TEST], ['dry run', DRY_RUN]]) {
+      const text = block(await render(ownerWith({ vmUpdate: u })))
+      expect(text).not.toBe('')
+      expect(text).not.toMatch(/<a |<button|href=/)
+    }
+  })
+
+  it('sits between the server tiles and your next step', async () => {
+    const html = await render(mockFeed('owner'))
+    const at = ['aria-label="Server"', 'aria-label="VM 100 update"', 'Your next step'].map((marker) => html.indexOf(marker))
+    expect(at.every((i) => i >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+  })
+
+  it('is left out when the owner feed has no vmUpdate, as an older feed', async () => {
+    const { vmUpdate: _vmUpdate, ...older } = mockFeed('owner')
+    const html = await render(older)
+    expect(html).not.toContain('vm-update')
+    expect(html).not.toContain('aria-label="VM 100 update"')
+    expect(html).not.toContain('waits for your passkey:')
+  })
+
+  it('is never drawn in the public view: not without the key, and not when a feed sends one', async () => {
+    const feed = mockFeed('public')
+    expect(feed).not.toHaveProperty('vmUpdate')
+    for (const publicFeed of [feed, { ...feed, vmUpdate: STATES[2][1] }]) {
+      const html = await render(publicFeed)
+      expect(html).not.toContain('vm-update')
+      expect(html).not.toContain('VM 100 update')
+      expect(html).not.toContain('passkey')
+      expect(html).not.toContain('0123456')
+    }
+  })
+})
+
 describe('the held list', () => {
   const GOOD = 'https://github.com/vanoorschot-dev/HobbyHub/issues/952'
   const held = [

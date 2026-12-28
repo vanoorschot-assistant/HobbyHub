@@ -2,10 +2,10 @@
 // format in docs/agent-desk-feed.md, with only the fields the desk uses. In
 // dev, on /agents:
 // - ?viewer=owner: the full feed on ops.sebaslive.xyz (next steps, held
-//   lines, usage and limits);
+//   lines, usage and limits, a VM 100 update waiting);
 // - ?scene=quiet: the other states (nothing waiting, a stale reviewer, the
-//   builder testing, a Secretary with no news, both plan limits unknown, no
-//   recent events);
+//   builder testing, a Secretary with no news, both plan limits unknown, the
+//   VM 100 update state unknown, no recent events);
 // - ?live=0: the grey "reconnecting" pill.
 
 const MIN = 60_000
@@ -58,8 +58,9 @@ function sceneRecent(scene, at, priv) {
 }
 
 // Sebastiaan's next steps, one of each kind; the step has a picture to look
-// at first (a second button); the install has no runbook step, so no link
-// and no button.
+// at first (a second button); the install by hand has no runbook step, and
+// the one through the VM 100 updater never has a button, so neither has a
+// link.
 function sceneWaiting(scene, at) {
   if (scene === 'quiet') return []
   return [
@@ -90,9 +91,17 @@ function sceneWaiting(scene, at) {
     },
     {
       kind: 'install',
-      title: 'Desktop session: install assistant#904 — Example task C',
-      meta: 'no runbook step named in the hand-off',
+      title: 'Desktop session: install assistant#904 by hand — Example task C',
+      meta: 'no runbook step named in the hand-off; when installed, post your report starting with "Installed" (or "Install failed" if it didn\'t work) on assistant#904',
       at: at(300),
+      url: null,
+      action: null
+    },
+    {
+      kind: 'install',
+      title: 'VM 100 updater: install assistant#910 — Example task G',
+      meta: 'goes through the VM 100 updater: it waits for your passkey approval in its message; the row leaves once the updater reports it installed',
+      at: at(20),
       url: null,
       action: null
     },
@@ -123,6 +132,24 @@ function sceneHeld(scene, at) {
       url: null
     }
   ]
+}
+
+// Owner feed only: the public feed has no `vmUpdate` field at all.
+function sceneVmUpdate(scene, at) {
+  if (scene === 'quiet') {
+    return { state: 'unknown', mode: null, requestShort: null, installedShort: null, reason: null, checkedAt: null, look: 'grey', marker: null, text: 'VM 100 update: state unknown' }
+  }
+  return {
+    state: 'waiting',
+    mode: 'install',
+    requestShort: '0123456',
+    installedShort: '89abcde',
+    reason: null,
+    checkedAt: at(1),
+    look: 'amber',
+    marker: null,
+    text: 'A VM 100 update waits for your passkey: check the code and the commit list in the message before you approve · request 0123456'
+  }
 }
 
 // Owner feed only: the public feed has no `limits` field at all.
@@ -219,6 +246,7 @@ export function mockFeed(viewer = 'public', scene = 'busy') {
 
     // Owner feed only, as the server does: usage numbers are not for public view.
     ...(owner ? { usage: { days, limits: sceneLimits(scene, at) } } : {}),
+    ...(owner ? { vmUpdate: sceneVmUpdate(scene, at) } : {}),
 
     health: [
       { name: priv('VM 102 web', 'web'), ok: true, text: priv('up · last ping 2 min ago', 'running') },
